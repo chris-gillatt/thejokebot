@@ -2,6 +2,8 @@
 
 ## 2.5.2 - 2026-12-02
 
+- Refresh locked Python dependencies, Chart.js, Ruff and the setup-node Action.
+
 - Protect Bodega Cats (`bodegacats.bsky.social`) from scheduled unfollows.
 
 ## 2.5.1 - 2026-11-28

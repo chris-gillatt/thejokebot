@@ -469,20 +469,15 @@ the SDK's transitive backports remain dependency-owned.
 
 ## Dependency Exceptions
 
-Last completed broad dependency check: **15 November 2026** (Asia/Singapore).
-Scope: Python manifest/lock and local validation tools, npm/Chart.js, and all
-first-party GitHub Action repositories. Upgrades and validation were delivered
-in `c111c8d5d21323350b2b17917fde70f0a9b9f434`; local and hosted gates passed.
-The next routine check is due **29 November 2026**, owned by the repository's
-implementing agent at the first non-documentation task on or after that date.
-Until then, reuse this check without another broad audit or opening prompt.
-
-Rechecked and upgraded on 15 November 2026 against PyPI, npm and upstream
-Action releases. The resolver upgraded atproto to 0.0.75, click to 8.5.1,
-coverage to 7.17.3, dnspython to 2.9.2, pydantic to 2.14.3, pydantic-core to
-2.50.4, regex to 2026.11.9 and typing-inspection to 0.4.5. Local pip is
-26.3 and Ruff is 0.17.5; pip-tools remains 7.6.2. No Python or npm version
-upgrade is deferred.
+Last completed broad dependency check: **2 December 2026** (Asia/Singapore).
+Checked the Python manifest, hash-locked packages and local validation tools
+against PyPI, Pyright and Chart.js against npm, and all 11 first-party Action
+repositories against their GitHub releases. Resolved and installed eight
+Python package updates with hashes. Updated local pip-tools to 7.7.0, local
+and CI Ruff to 0.17.6, Chart.js to 4.6.2 with a fresh integrity hash, and
+setup-node to 7.2.0 at its verified commit. Local preflight passed. The
+repository's implementing agent owns the next check, due **16 December 2026**
+at the first non-documentation task on or after that date.
 
 - Installed and latest stable actionlint are both 1.7.12, but its parser rejects
   GitHub's supported concurrency `queue` field
@@ -493,21 +488,14 @@ upgrade is deferred.
   other actionlint and ShellCheck diagnostics remain failures. Local and Docker
   paths use the same validation. Remove this compatibility exception when a
   stable actionlint release supports queues; review at the next tooling update.
-- `npm outdated --json` reported no available npm updates. Pyright remains
-  1.1.414, and the dashboard uses Chart.js 4.6.1 with a freshly calculated
-  integrity hash.
-- Current first-party GitHub Action refs remain full-SHA pinned. Merged
-  Dependabot PRs #142 and #143 contain the CodeQL refresh and Sonar scan 8.4.1
-  update; the changed refs are present on this branch. The action-pin checker
-  validates SHA immutability, while Dependabot results provide release currency.
+- `npm outdated --json` reported no manifest updates. Pyright remains at
+  1.1.414. All first-party Actions match stable release commits. CodeQL Action
+  4.39.5 and CodeQL CLI bundle 2.27.6 have separate release tags.
 - API insight explicitly depends on the verified latest HTTPX 0.28.1 and uses
   GitHub REST version `2026-03-10` for new metadata requests. The shared existing
   workflow-log reader retains supported `2022-11-28` (supported until
   10 March 2028) to avoid changing unrelated consumers; review during the next
   API-version migration, before that retirement date.
-- The Sonar scan Action is upgraded to 8.5.0 using its verified immutable
-  release commit. The other ten Action repositories match current stable
-  releases, including CodeQL Action 4.39.3; CLI bundle releases are separate.
 - Update transitive Python dependencies through the resolver, never by
   independently forcing incompatible pins. The 2 November lock refresh included
   AnyIO 4.16.0, atproto 0.0.73, pytest 9.2.0 and urllib3 2.8.0; Python 3.14
