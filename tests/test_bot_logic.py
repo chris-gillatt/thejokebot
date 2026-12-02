@@ -1400,6 +1400,7 @@ class UnfollowControlTests(unittest.TestCase):
 class UnfollowIgnoreValidationTests(unittest.TestCase):
     def test_default_ignorable_handles_include_protected_accounts(self):
         expected_handles = (
+            "theonion.com",
             "dadreplybot.bsky.social",
             "thatericalper.com",
             "wholesomememe.bsky.social",

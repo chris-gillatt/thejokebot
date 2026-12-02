@@ -171,7 +171,7 @@ _DEFAULT_CONFIG = {
         "batch_size": 50,
         "batch_pause_seconds": 60.0,
         "default_ignorable_handles": [
-            "theonion.bsky.social",
+            "theonion.com",
             "thatericalper.com",
             "wholesomememe.bsky.social",
             "groandeck.bsky.social",
