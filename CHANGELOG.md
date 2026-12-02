@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2 - 2026-12-02
+
+- Protect Bodega Cats (`bodegacats.bsky.social`) from scheduled unfollows.
+
 ## 2.5.1 - 2026-11-28
 
 - Vary scheduled fellow-discovery start times by up to 30 minutes using GitHub

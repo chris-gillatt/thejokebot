@@ -179,6 +179,7 @@ _DEFAULT_CONFIG = {
             "dadreplybot.bsky.social",
             "docatcdi.com",
             "chthonicionic.bsky.social",
+            "bodegacats.bsky.social",
         ],
         "default_ignorable_dids": ["did:plc:5imc6tdrt2ale7zg6ea7bt6d"],
     },

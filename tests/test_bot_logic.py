@@ -1398,12 +1398,13 @@ class UnfollowControlTests(unittest.TestCase):
 
 
 class UnfollowIgnoreValidationTests(unittest.TestCase):
-    def test_default_ignorable_handles_include_dad_reply_bot(self):
+    def test_default_ignorable_handles_include_protected_accounts(self):
         expected_handles = (
             "dadreplybot.bsky.social",
             "thatericalper.com",
             "wholesomememe.bsky.social",
             "docatcdi.com",
+            "bodegacats.bsky.social",
         )
         for handle in expected_handles:
             with self.subTest(handle=handle):
