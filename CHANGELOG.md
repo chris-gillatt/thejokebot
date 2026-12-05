@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.0 - 2026-12-05
+
+- Give followers and following independent date controls, and show incoming
+  follow order alongside historical follow-back activity.
+- Keep dated starter-pack referrals and rank jokes by engagement sampled
+  within their first 30 days.
+- Simplify repost rankings and show finder review outcomes alongside them.
+
 ## 2.5.2 - 2026-12-02
 
 - Refresh locked Python dependencies, Chart.js, Ruff and the setup-node Action.

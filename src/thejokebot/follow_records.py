@@ -126,6 +126,15 @@ def _checkpoint_follow(state: dict, did: str, intent: dict) -> None:
         if current != intent:
             raise ValueError("Pending follow intent changed during reconciliation")
         del pending[did]
+        created_at = datetime.fromisoformat(
+            intent["record"]["createdAt"].replace("Z", "+00:00")
+        )
+        recent_follows = latest["follow_tracking"].setdefault(
+            "recent_follow_receipts", {}
+        )
+        recent_follows[hashlib.sha256(did.encode()).hexdigest()] = (
+            created_at.timestamp()
+        )
         if intent["source"] in bot_state.ACQUISITION_COHORT_SOURCES:
             bot_state.record_acquisition(latest, did, intent["source"])
         grace_source = _GRACE_SOURCES.get(intent["source"])

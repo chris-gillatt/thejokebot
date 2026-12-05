@@ -1,5 +1,6 @@
 import json
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -482,3 +483,24 @@ def test_comparison_handles_zero_baselines_and_rate_units(
         controller=True,
     )
     assert actual == expected
+
+
+def test_follow_back_history_keeps_observed_zero_days_but_skips_missing_summaries():
+    partition = {
+        "account_observations": [],
+        "daily_activity": [],
+        "activity_runs": [
+            {
+                "workflow": "bluesky_follows_and_likes",
+                "conclusion": "success",
+                "social_summary_observed": observed,
+                "created_at": f"2026-11-{day:02d}T12:00:00Z",
+                "follow_back_added": count,
+            }
+            for day, observed, count in [(5, True, 0), (6, False, 3), (7, True, 9)]
+        ],
+    }
+    archive = dashboard_history._history_daily(
+        {"2026-11": partition}, datetime(2026, 12, 5, tzinfo=timezone.utc)
+    )
+    assert archive["followbacks"] == {"2026-11-05": 0, "2026-11-07": 9}

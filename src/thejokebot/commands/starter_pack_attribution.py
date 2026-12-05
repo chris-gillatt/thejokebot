@@ -94,8 +94,7 @@ def _record_observation(
     previous_boundary_hashes,
     page_state,
 ):
-    observation = _starter_pack_observation(notification)
-    if observation is None or not notification_hash:
+    if get_nested_value(notification, "reason") != "follow" or not notification_hash:
         return
     if notification_hash in page_state["seen_hashes"]:
         return
@@ -105,7 +104,35 @@ def _record_observation(
         and notification_hash in previous_boundary_hashes
     ):
         return
-    page_state["observations"].append(observation)
+    observed = datetime.fromtimestamp(notification_epoch, timezone.utc)
+    raw_created = get_nested_value(
+        notification, "record", "createdAt"
+    ) or get_nested_value(notification, "record", "created_at")
+    created = None
+    if isinstance(raw_created, str):
+        try:
+            timestamp = datetime.fromisoformat(raw_created.replace("Z", _UTC_OFFSET))
+            if timestamp.tzinfo is not None and timestamp <= observed:
+                created = timestamp.timestamp()
+        except ValueError:
+            pass
+    page_state["incoming"].append(
+        {
+            "did": get_nested_value(notification, "author", "did"),
+            "created": created,
+            "observed": notification_epoch,
+            "date": (
+                datetime.fromtimestamp(created, timezone.utc)
+                if created is not None
+                else observed
+            )
+            .date()
+            .isoformat(),
+        }
+    )
+    pack = _starter_pack_observation(notification)
+    if pack is not None:
+        page_state["observations"].append(pack)
 
 
 def _process_page(
@@ -152,6 +179,7 @@ def _collect_attribution(client, state: dict, now: datetime) -> dict | None:
     page_state = {
         "seen_hashes": set(),
         "observations": [],
+        "incoming": [],
         "newest_indexed_at": None,
         "newest_epoch": None,
         "boundary_hashes": set(),
@@ -212,12 +240,60 @@ def _collect_attribution(client, state: dict, now: datetime) -> dict | None:
         "high_water_indexed_at": page_state["newest_indexed_at"] or high_water,
         "boundary_notification_hashes": page_state["boundary_hashes"],
         "observations": page_state["observations"],
+        "incoming": page_state["incoming"],
         "cutoff_date": (
             now - timedelta(days=bot_state.STARTER_PACK_ATTRIBUTION_RETENTION_DAYS)
         )
         .date()
         .isoformat(),
     }
+
+
+def _follow_order(event: dict, receipts: dict, graph: tuple, unfollows: dict) -> str:
+    did, created = event["did"], event["created"]
+    if not did or created is None:
+        return "unknown"
+    receipt = receipts.get(hashlib.sha256(did.encode()).hexdigest())
+    unfollowed = unfollows.get(did, 0)
+    if receipt and unfollowed < receipt < created:
+        return "followed_back"
+    scanned_at, followers_without_outgoing = graph
+    if (
+        did in followers_without_outgoing
+        and event["observed"] <= scanned_at
+        and unfollowed < created
+    ):
+        return "followed_first"
+    return "unknown"
+
+
+def _record_incoming(
+    latest: dict, events: list[dict], scan: dict, graph: tuple
+) -> None:
+    tracking = latest["follow_tracking"]
+    incoming = tracking.setdefault(
+        "incoming_follows",
+        {
+            "coverage_started_at": scan["checked_at"],
+            "daily": {},
+        },
+    )
+    incoming["last_checked_at"] = scan["checked_at"]
+    receipts = tracking.get("recent_follow_receipts", {})
+    unfollows = {
+        item["did"]: item.get("unfollowed_at", 0)
+        for item in latest.get("unfollow_history", {}).get("entries", [])
+    }
+    for event in events:
+        order = _follow_order(event, receipts, graph, unfollows)
+        counts = incoming["daily"].setdefault(event["date"], {})
+        counts[order] = counts.get(order, 0) + 1
+    cutoff = datetime.fromisoformat(
+        scan["checked_at"].replace("Z", _UTC_OFFSET)
+    ) - timedelta(days=bot_state.STARTER_PACK_ATTRIBUTION_RETENTION_DAYS)
+    for actor, receipt in list(receipts.items()):
+        if receipt < cutoff.timestamp():
+            del receipts[actor]
 
 
 def track_starter_pack_follows(
@@ -233,6 +309,8 @@ def track_starter_pack_follows(
         summary["starter_pack_follows"] = 0
         return 0
     count = len(scan["observations"])
+    incoming = scan.pop("incoming", [])
+    graph = summary.pop("follow_graph", (0, set()))
     summary["starter_pack_follows"] = count
     if not dry_run:
 
@@ -242,6 +320,7 @@ def track_starter_pack_follows(
                     "Starter-pack attribution changed during scan; retry with fresh state."
                 )
             bot_state.record_starter_pack_attribution_scan(latest, **scan)
+            _record_incoming(latest, incoming, scan, graph)
 
         state_transactions.apply(state, record)
     return count

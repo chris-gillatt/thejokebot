@@ -64,8 +64,37 @@ def collect(state: dict, now: datetime) -> dict:
     reviews = state.get("repost_reviews", {})
     inventory = reviews.get("inventory")
     candidates = list(reviews.get("candidates", {}).values())
+    removed = {
+        entry.get("post", {}).get("uri")
+        for entry in candidates
+        if entry.get("removed_at")
+    }
+    author_reviews: dict[str, dict] = {}
+    for entry in candidates:
+        post = entry.get("post", {})
+        if entry.get("action") != "repost" or not post.get("author_did"):
+            continue
+        approved = bool(entry.get("approved_at"))
+        if not approved and entry.get("status") != "rejected":
+            continue
+        stats = author_reviews.setdefault(
+            post["author_did"],
+            {
+                "handle": post.get("handle") or "",
+                "reviewed": 0,
+                "approved": 0,
+                "removed": 0,
+            },
+        )
+        stats["reviewed"] += 1
+        stats["approved"] += int(approved)
+        stats["removed"] += int(approved and post.get("uri") in removed)
     return {
         "collected_at": inventory["collected_at"] if inventory else None,
+        "author_reviews": sorted(
+            author_reviews.values(),
+            key=lambda item: (-item["reviewed"], item["handle"]),
+        ),
         "coverage": "Current retained reposts only; removed/deleted history and manual/automated provenance are not reconstructed.",
         "confirmed_publications": sum(
             bool(entry.get("published_at")) for entry in candidates

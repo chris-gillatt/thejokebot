@@ -103,6 +103,8 @@ def follow_back(
         )
         follower_dids = {follower.did for follower in followers}
         following_dids = {followed.did for followed in following}
+        if pass_number == 1 and not dry_run and "follow_graph" in summary:
+            summary["follow_graph"] = (time.time(), follower_dids - following_dids)
         if state is not None and not dry_run and not cohorts_reconciled:
             state_transactions.apply(
                 state,

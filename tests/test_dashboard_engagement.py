@@ -140,13 +140,15 @@ def test_bootstrap_does_not_invent_checkpoint_history():
         None, [older, upcoming, active], [older_post, upcoming_post, active_post], NOW
     )
     records = {item["uri"]: item for item in result["posts"]}
-    assert older["post_uri"] not in records
+    assert (
+        records[older["post_uri"]]["checkpoints"]["168"]["status"] == "before_coverage"
+    )
     assert records[upcoming["post_uri"]]["checkpoints"] == {
         "24": {"status": "before_coverage"}
     }
     assert records[active["post_uri"]]["checkpoints"]["24"]["status"] == "observed"
     summary = engagement.summary(result, [active_post], NOW)
-    assert summary["checkpoints"]["24"]["coverage"]["before_coverage"] == 1
+    assert summary["checkpoints"]["24"]["coverage"]["before_coverage"] == 2
     assert summary["checkpoints"]["168"]["coverage"]["observed"] == 0
 
 
@@ -332,33 +334,25 @@ def test_collector_writes_receipts_but_does_not_export_them_in_pages(tmp_path):
     assert dashboard_history._load_history_partitions(history_path)
 
 
-def _render_browser(performance, *, click_age=None):
+def _render_browser(performance, *, selected="90"):
     source = (
         (ROOT / "dashboard" / "app.js").read_text().removesuffix("void initialise();\n")
     )
     script = (
         "const fs=require('node:fs');const input=JSON.parse(fs.readFileSync(0,'utf8'));"
         "class Node {constructor(){this.textContent='';this.children=[];this.hidden=false;"
-        "this.dataset={};this.events={};this.attributes={};this.classList={toggle(){}};}"
-        "append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.children=nodes;}"
-        "addEventListener(name,fn){this.events[name]=fn;}setAttribute(k,v){this.attributes[k]=v;}}"
+        "this.dataset={};this.classList={remove(){}};}"
+        "append(...nodes){this.children.push(...nodes);}replaceChildren(){this.children=[];}"
+        "setAttribute(){}}"
         "const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,new Node());return elements.get(id);};"
-        "const buttons=['24','168'].map(age=>{const b=new Node();b.dataset.performanceAge=age;return b;});"
-        "const document={getElementById:get,querySelector:get,createElement:()=>new Node(),"
-        "querySelectorAll:q=>q==='[data-performance-age]'?buttons:[]};"
-        "class Chart {constructor(element,config){this.data=config.data;}destroy(){}}"
+        "const document={getElementById:get,createElement:()=>new Node()};"
         + source
-        + ";metrics=input.metrics;renderJokePerformance();"
-        "if(input.clickAge){bindRangeControls();buttons.find(b=>b.dataset.performanceAge===input.clickAge).events.click();}"
+        + ";metrics=input.metrics;selectedPerformanceRange=input.selected;renderJokePerformance();"
         "const text=n=>[n.textContent,...n.children.map(text)].join('|');"
-        "const result={};for(const id of ['performance-coverage','performance-period','performance-mean',"
-        "'performance-median','performance-zero','performance-samples','performance-empty','performance-breakdown'])"
-        "result[id]=get(id).textContent;"
-        "result.hidden=get('performance-content').hidden;"
-        "result.groups=text(get('#performance-comparison-table tbody'));"
-        "result.posts=text(get('performance-posts'));result.chart=charts.jokePerformance?.data;"
-        "result.selected=selectedPerformanceAge;result.pressed=buttons.map(b=>b.attributes['aria-pressed']);"
-        "console.log(JSON.stringify(result));"
+        "console.log(JSON.stringify({"
+        "empty:!get('performance-posts-empty').hidden,"
+        "posts:text(get('performance-posts')),"
+        "counts:get('performance-chart').children.map(bar=>bar.children[1].value)}));"
     )
     result = subprocess.run(
         ["node", "-e", script],
@@ -369,7 +363,7 @@ def _render_browser(performance, *, click_age=None):
                     "account": {"handle": "bot.bsky.social"},
                     "joke_performance": performance,
                 },
-                "clickAge": click_age,
+                "selected": selected,
             }
         ),
         capture_output=True,
@@ -379,62 +373,30 @@ def _render_browser(performance, *, click_age=None):
     return json.loads(result.stdout)
 
 
-def test_producer_to_browser_renders_statistics_samples_and_real_observation_age():
-    receipts, visible = _mature_data()
-    performance = engagement.summary(receipts, visible, NOW)
+def test_first_month_freezes_latest_pre_cutoff_count_and_renders_rank():
+    entry, post = _publication(710, "frozen", 3)
+    first = engagement.collect(_existing(), [entry], [post], NOW - timedelta(hours=1))
+    later = engagement.collect(first, [entry], [{**post, "likeCount": 9}], NOW)
+    current = {**post, "likeCount": 99}
+    finished_at = NOW + timedelta(hours=10)
+    receipts = engagement.collect(later, [entry], [current], finished_at)
+    performance = engagement.summary(receipts, [current], finished_at)
     result = _render_browser(performance)
-    assert result["performance-mean"] == "3"
-    assert result["performance-median"] == "1"
-    assert result["performance-zero"] == "25%"
-    assert result["performance-samples"] == "4 / 4"
-    assert "26 hours old" in result["posts"]
-    assert "Needs 30 observations" in result["groups"]
-    assert "likes: 12" in result["performance-breakdown"]
-    assert result["chart"]["datasets"][0]["data"] == [2, 3]
-    switched = _render_browser(performance, click_age="168")
-    assert switched["selected"] == "168"
-    assert switched["pressed"] == ["false", "true"]
-    assert "168–174-hour" in switched["performance-period"]
+    assert result["counts"] == [9]
+    assert "#1 · 9 interactions" in result["posts"]
+    assert "Still counting" not in result["posts"]
 
 
-def test_browser_empty_legacy_and_immature_states_do_not_invent_zeroes():
-    legacy = _render_browser(None)
-    assert legacy["hidden"]
-    assert "cannot be reconstructed" in legacy["performance-coverage"]
-    entry, post = _publication(12)
-    performance = engagement.summary(
-        engagement.collect(None, [entry], [post], NOW), [post], NOW
-    )
-    result = _render_browser(performance)
-    assert not result["hidden"]
-    assert result["performance-mean"] == "--"
-    assert result["performance-median"] == "--"
-    assert result["performance-zero"] == "--"
-    assert "Missing observations are not zero" in result["performance-empty"]
-    assert "unavailable" in result["performance-breakdown"]
-
-
-def test_group_comparisons_require_30_observations_and_top_posts_are_bounded():
-    receipts = _existing()
-    visible = []
-    for index in range(30):
-        record, post = _receipt(10, 1, f"sample-{index}")
-        receipts["posts"].append(record)
-        visible.append(post)
-    performance = engagement.summary(receipts, visible, NOW)
-    result = _render_browser(performance)
-    assert "Needs 30" not in result["groups"]
-    assert "30 observed / 0 missed|1|1|0%" in result["groups"]
-    assert len(performance["checkpoints"]["24"]["top_posts"]) == 6
-
-
-def test_display_does_not_round_a_valid_observation_up_to_the_excluded_boundary():
-    entry, post = _publication(29.9999)
-    receipts = engagement.collect(_existing(), [entry], [post], NOW)
-    performance = engagement.summary(receipts, [post], NOW + timedelta(days=2))
-    result = _render_browser(performance)
-    assert "29.99 hours old" in result["posts"]
-    assert "30 hours old" not in result["posts"]
+def test_first_month_live_entries_and_missing_mature_samples():
+    older, missed = _publication(740, "missed", 99)
+    entry, post = _publication(12, "current", 2)
+    receipts = engagement.collect(None, [entry, older], [post, missed], NOW)
+    performance = engagement.summary(receipts, [post, missed], NOW)
+    assert _render_browser(None)["empty"]
+    result = _render_browser(performance, selected="30")
+    assert result["counts"] == [2]
+    assert "Still counting, day 1 of 30" in result["posts"]
+    assert "missed" not in result["posts"]
 
 
 def test_checkpoint_engagement_retains_all_interaction_types():

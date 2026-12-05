@@ -1,6 +1,7 @@
 import base64
 import copy
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -3162,6 +3163,67 @@ class StarterPackAttributionTests(unittest.TestCase):
         self.assertEqual(pack["daily_counts"], {"2026-08-31": 1})
         self.assertNotIn("did:plc:follower", str(attribution))
 
+    def test_incoming_order_is_collected_with_the_existing_pack_scan(self):
+        now = dt.datetime(2026, 8, 31, 12, tzinfo=dt.timezone.utc)
+        created = now - dt.timedelta(minutes=2)
+        indexed = created + dt.timedelta(seconds=1)
+        date = created.date().isoformat()
+        client = mock.Mock()
+        dids = {
+            kind: f"did:plc:{kind}"
+            for kind in ("first", "back", "ambiguous", "invalid")
+        }
+        notifications = []
+        for kind, did in dids.items():
+            notifications.append(
+                SimpleNamespace(
+                    uri=f"at://{did}/app.bsky.graph.follow/one",
+                    reason="follow",
+                    indexed_at=indexed.isoformat(),
+                    author=SimpleNamespace(did=did),
+                    record={
+                        "createdAt": "invalid"
+                        if kind == "invalid"
+                        else created.isoformat()
+                    },
+                    starter_pack=self._starter_pack() if kind == "first" else None,
+                )
+            )
+        client.app.bsky.notification.list_notifications.return_value = SimpleNamespace(
+            notifications=notifications, cursor=None
+        )
+        state = bot_state._default_state()
+        receipts = {
+            hashlib.sha256(dids["back"].encode()).hexdigest(): created.timestamp()
+            - 100,
+            "stale": (created - dt.timedelta(days=50)).timestamp(),
+        }
+        state["follow_tracking"]["recent_follow_receipts"] = receipts
+        summary = {"follow_graph": (now.timestamp(), {dids["first"]})}
+        count = starter_pack_attribution.track_starter_pack_follows(
+            client, state, False, summary
+        )
+        assert count == 1
+        client.app.bsky.notification.list_notifications.assert_called_once()
+        tracking = state["follow_tracking"]
+        assert tracking["incoming_follows"]["daily"][date] == {
+            "followed_first": 1,
+            "followed_back": 1,
+            "unknown": 2,
+        }
+        assert "stale" not in tracking["recent_follow_receipts"]
+        assert "did:plc:" not in json.dumps(tracking["incoming_follows"])
+        assert (
+            starter_pack_attribution.track_starter_pack_follows(client, state, False)
+            == 0
+        )
+        assert (
+            state["follow_tracking"]["incoming_follows"]["daily"][date][
+                "followed_first"
+            ]
+            == 1
+        )
+
     def test_track_starter_pack_follows_accepts_new_notification_at_boundary(self):
         indexed_at = "2026-08-31T10:00:00Z"
         old_notification = self._notification(
@@ -5236,6 +5298,10 @@ class FollowGraceTests(unittest.TestCase):
         ]
         self.assertEqual(pack["daily_counts"], {"2026-08-31": 2})
         self.assertNotIn("did", pack)
+        archive = attribution["pack_history"]
+        assert archive["at://did:plc:old/app.bsky.graph.starterpack/old"][
+            "daily_counts"
+        ] == {"2026-07-01": 2}
 
 
 class AcquisitionCohortTests(unittest.TestCase):

@@ -532,6 +532,29 @@ def _starter_pack_attribution_metrics(state: dict, now: datetime) -> dict:
             if totals["30"]
             else None
         )
+    history = []
+    known_packs = attribution.get("pack_history") or attribution.get("packs", {})
+    memberships = state.get("starter_pack_acknowledgements", {}).get("packs", {})
+    verified = {
+        uri: entry.get("confirmed_at") or entry.get("first_observed_at")
+        for uri, entry in memberships.items()
+        if entry.get("status") in {"baseline", "published"}
+    }
+    for uri in sorted(known_packs.keys() | verified.keys()):
+        match = re.fullmatch(
+            r"at://(?P<creator>[^/]+)/app\.bsky\.graph\.starterpack/(?P<rkey>[^/]+)",
+            uri,
+        )
+        if match:
+            pack = known_packs.get(uri, {})
+            history.append(
+                {
+                    "name": pack.get("name") or f"Starter pack {match['rkey']}",
+                    "url": f"https://bsky.app/starter-pack/{match['creator']}/{match['rkey']}",
+                    "daily": dict(sorted(pack.get("daily_counts", {}).items())),
+                    "membership_observed_at": verified.get(uri),
+                }
+            )
     return {
         "window_days": WORKFLOW_WINDOW_DAYS,
         "coverage_started_at": attribution.get("coverage_started_at"),
@@ -539,6 +562,7 @@ def _starter_pack_attribution_metrics(state: dict, now: datetime) -> dict:
         "total_follows": totals["30"],
         "windows": totals,
         "packs": packs,
+        "history": history,
     }
 
 
@@ -1137,6 +1161,7 @@ def collect_metrics(
             state, snapshots, discovery_activity, social_activity, now
         ),
         "starter_pack_attribution": _starter_pack_attribution_metrics(state, now),
+        "incoming_follows": state.get("follow_tracking", {}).get("incoming_follows"),
         "reposts": dashboard_reposts.collect(state, now),
         "moderation_activity": _moderation_metrics(workflow_activity),
         "report_resolution": _report_resolution_metrics(state, now),

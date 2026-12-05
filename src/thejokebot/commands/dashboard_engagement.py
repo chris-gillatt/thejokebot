@@ -12,7 +12,9 @@ STATE_FILE = STATE_DIR / "dashboard_engagement.json"
 SCHEMA_VERSION = 1
 RETENTION_DAYS = 400
 CHECKPOINT_HOURS = (24, 168)
+FIRST_MONTH_HOURS = 30 * 24
 WINDOW_HOURS = 6
+FIRST_MONTH_SAMPLE_HOURS = 12
 MIN_COMPARISON_POSTS = 30
 ENGAGEMENT_FIELDS = (
     ("likes", "likeCount"),
@@ -47,7 +49,7 @@ def engagement(post: dict) -> dict[str, int]:
 def _saved_observation(
     checkpoint: str, observation: dict, created: datetime, now: datetime
 ) -> dict:
-    if checkpoint not in {"24", "168"}:
+    if checkpoint not in {"24", "168", str(FIRST_MONTH_HOURS)}:
         raise ValueError("Unsupported engagement checkpoint")
     status = observation["status"]
     if status not in {"observed", "missed", "before_coverage"}:
@@ -56,10 +58,13 @@ def _saved_observation(
     if status == "observed":
         observed = _time(observation["observed_at"])
         age = (observed - created).total_seconds() / 3600
-        if (
-            observed > now
-            or not int(checkpoint) <= age < int(checkpoint) + WINDOW_HOURS
-        ):
+        hours = int(checkpoint)
+        start, stop = (
+            (hours - FIRST_MONTH_SAMPLE_HOURS, hours)
+            if hours == FIRST_MONTH_HOURS
+            else (hours, hours + WINDOW_HOURS)
+        )
+        if observed > now or not start <= age < stop:
             raise ValueError("Engagement observation falls outside its age band")
         counts = observation["engagement"]
         if set(counts) != {name for name, _ in ENGAGEMENT_FIELDS} or any(
@@ -140,7 +145,7 @@ def _publication_record(
         else datetime.fromtimestamp(entry["ts"], timezone.utc)
     )
     if created + timedelta(
-        hours=max(CHECKPOINT_HOURS) + WINDOW_HOURS
+        hours=FIRST_MONTH_HOURS + WINDOW_HOURS
     ) <= started or created < now - timedelta(days=RETENTION_DAYS):
         return None
     if created > now:
@@ -177,6 +182,23 @@ def collect(
             observation = _observe(created, hours, started, visible.get(uri), now)
             if observation is not None:
                 record["checkpoints"][key] = observation
+        month = str(FIRST_MONTH_HOURS)
+        post = visible.get(uri)
+        if post is not None and now >= created + timedelta(
+            hours=FIRST_MONTH_HOURS - FIRST_MONTH_SAMPLE_HOURS
+        ):
+            observed = _time(post.get("_dashboard_observed_at", now.isoformat()))
+            age = (observed - created).total_seconds() / 3600
+            last = record["checkpoints"].get(month, {}).get("observed_at")
+            if (
+                FIRST_MONTH_HOURS - FIRST_MONTH_SAMPLE_HOURS <= age < FIRST_MONTH_HOURS
+                and (last is None or observed > _time(last))
+            ):
+                record["checkpoints"][month] = {
+                    "status": "observed",
+                    "observed_at": observed.isoformat(),
+                    "engagement": engagement(post),
+                }
     return {
         "schema_version": SCHEMA_VERSION,
         "coverage_started_at": started.isoformat(),
@@ -228,6 +250,37 @@ def _groups(records: list[dict], hours: int, field: str) -> list[dict]:
         {field: value, **_statistics(items, hours)}
         for value, items in sorted(grouped.items())
     ]
+
+
+def _first_month_posts(records: list[dict], visible: dict, now: datetime) -> list[dict]:
+    posts = []
+    for item in records:
+        post = visible.get(item["uri"])
+        if post is None:
+            continue
+        checkpoint = item["checkpoints"].get(str(FIRST_MONTH_HOURS), {})
+        observed = _time(post.get("_dashboard_observed_at", now.isoformat()))
+        age = (observed - _time(item["created_at"])).total_seconds() / 3600
+        if now >= _time(item["created_at"]) + timedelta(hours=FIRST_MONTH_HOURS):
+            if checkpoint.get("status") != "observed":
+                continue
+            counts = checkpoint["engagement"]
+            counting = False
+        elif 0 <= age < FIRST_MONTH_HOURS:
+            counts = engagement(post)
+            counting = True
+        else:
+            continue
+        posts.append(
+            {
+                "uri": item["uri"],
+                "created_at": item["created_at"],
+                "text": str(post.get("record", {}).get("text") or ""),
+                "engagement": counts,
+                "counting": counting,
+            }
+        )
+    return posts
 
 
 def summary(receipts: dict, visible_posts: list[dict], now: datetime) -> dict:
@@ -306,4 +359,5 @@ def summary(receipts: dict, visible_posts: list[dict], now: datetime) -> dict:
         "retention_days": RETENTION_DAYS,
         "comparison_min_posts": MIN_COMPARISON_POSTS,
         "checkpoints": checkpoints,
+        "first_month": _first_month_posts(records, visible, now),
     }

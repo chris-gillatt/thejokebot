@@ -176,6 +176,7 @@ def main() -> None:
 
     state = bot_state.load_state()
     social_summary = {
+        "follow_graph": (0, set()),
         "follow_back_candidates": 0,
         "follow_back_added": 0,
         "protected": 0,

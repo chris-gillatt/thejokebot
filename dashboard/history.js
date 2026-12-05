@@ -117,6 +117,7 @@ const DashboardHistory = (() => {
       ).sort((left, right) => left.date.localeCompare(right.date)),
       activity_runs: activityRuns.filter((run) => run.workflow !== "legacy_activity" ||
         !authoritativeRuns.has(`${run.id}/${run.attempt || 1}`)),
+      followbacks: dailyHistory?.followbacks,
       automation_runs: mergeRecords(
         [...records("automation_runs"), ...(metrics.operations?.workflow_runs || [])], runIdentity,
       ),
@@ -351,5 +352,5 @@ const DashboardHistory = (() => {
     };
   }
 
-  return { range, previous, dates, inPeriod, requestedMonths, loadPartitions, merge, summary, series, providerSupply, incidents, availability };
+  return { range, previous, dates, inPeriod, requestedMonths, loadPartitions, merge, snapshotDelta, summary, series, providerSupply, incidents, availability };
 })();

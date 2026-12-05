@@ -5,12 +5,15 @@ const colours = ["#087fdb", "#df6255", "#138a78", "#e9aa31", "#08a9cf"];
 const charts = {};
 let metrics;
 let selectedTopRange = "30";
-let selectedPerformanceAge = "24";
+let selectedPerformanceRange = "90";
+let selectedPackRange = "365";
+let selectedPacks;
 let selectedRepostRange = "30";
 let blueskyEmbedLoad;
 const dashboardViews = ["audience", "operations"];
 const historicalViews = {
   audience: { selection: "30", period: null, data: null, revision: 0 },
+  following: { selection: "30", period: null, data: null, revision: 0 },
   operations: { selection: "30", period: null, data: null, revision: 0 },
 };
 const historyRequests = new Map();
@@ -184,35 +187,6 @@ function renderMetrics() {
   setText("posts-delta", deltaText(current.profile_posts, previous?.profile_posts));
 }
 
-function inRange(value) {
-  return DashboardHistory.inPeriod(
-    value,
-    historicalViews.audience.period || DashboardHistory.range("30", metrics.generated_at),
-  );
-}
-
-function snapshotSeries() {
-  const view = historicalViews.audience;
-  if (!view.data) return metrics.snapshots;
-  const period = view.period;
-  const daily = DashboardHistory.series(view.data, period);
-  const recent = DashboardHistory.range("30", metrics.generated_at).start;
-  return daily.flatMap((day) => {
-    const samples = view.data.snapshots.filter((item) => item.collected_at.slice(0, 10) === day.date);
-    if (!samples.length) {
-      return [{ collected_at: `${day.date}T00:00:00Z`, source: "missing", followers: null, following: null }];
-    }
-    return day.date < recent
-      ? [{ ...samples.at(-1), source: "bluesky_daily" }]
-      : samples;
-  });
-}
-
-function activitySeries() {
-  const view = historicalViews.audience;
-  return view.data ? DashboardHistory.series(view.data, view.period) : metrics.daily_activity;
-}
-
 async function readHistoryJson(url) {
   if (!historyRequests.has(url)) {
     historyRequests.set(url, fetch(url).then(async (response) => {
@@ -244,13 +218,9 @@ function renderHistorySummary(viewName) {
   end.setUTCDate(end.getUTCDate() - 1);
   setText(`${viewName}-history-period`, `${dateFormat.format(new Date(`${view.period.start}T00:00:00Z`))} to ${dateFormat.format(end)} · complete UTC days`);
   const available = DashboardHistory.availability(view.data);
-  const coverage = viewName === "audience"
-    ? `${current.sampledDays}/${view.period.days} days sampled; ${current.activityDays}/${view.period.days} activity days. Loaded audience samples from ${available.audience || "unavailable"}; activity from ${available.activity || "unavailable"}.`
-    : `Loaded workflow observations from ${available.workflows || "unavailable"}; operational snapshots from ${available.operations || "unavailable"}. ${current.postingRuns} posting runs have pressure telemetry.`;
+  const coverage = `Loaded workflow observations from ${available.workflows || "unavailable"}; operational snapshots from ${available.operations || "unavailable"}. ${current.postingRuns} posting runs have pressure telemetry.`;
   setText(`${viewName}-history-coverage`, `${coverage} Gaps are not zeroes. Comparisons use the preceding ${view.period.days} complete days.`);
-  const fields = viewName === "audience"
-    ? ["followers", "jokes", "follows", "engagement"]
-    : ["completed", "failed", "successRate", "fallthroughRate"];
+  const fields = ["completed", "failed", "successRate", "fallthroughRate"];
   fields.forEach((field) => {
     const rate = field.endsWith("Rate");
     const value = current[field];
@@ -474,43 +444,35 @@ async function updateHistoricalView(viewName, selection, custom = {}) {
   status.textContent = "Loading selected and comparison history...";
   try {
     const index = await readHistoryJson("data/history/index.json");
-    const earliest = index.months?.map((month) => month.first_timestamp).filter(Boolean).sort()[0];
+    const daily = viewName === "operations" ? null : await readHistoryJson("data/history/daily.json");
+    const earliest = daily?.snapshots?.[0]?.collected_at || index.months?.[0]?.first_timestamp;
     if (selection === "all" && !earliest) throw new Error("No archived history is available.");
     const period = DashboardHistory.range(selection, metrics.generated_at, custom, earliest);
-    const partitions = viewName === "operations"
-      ? await DashboardHistory.loadPartitions(index, period, readHistoryJson)
-      : [];
-    const daily = viewName === "audience" ? await readHistoryJson("data/history/daily.json") : null;
+    const compare = custom.compareStart || custom.compareEnd
+      ? DashboardHistory.range("custom", metrics.generated_at, { start: custom.compareStart, end: custom.compareEnd })
+      : DashboardHistory.previous(period);
+    const needsPartitions = viewName === "operations" || (viewName === "audience" && !daily.followbacks);
+    const partitions = needsPartitions ? await DashboardHistory.loadPartitions(index, period, readHistoryJson) : [];
+    if (viewName === "audience" && needsPartitions && (custom.compareStart || custom.compareEnd)) {
+      const knownMonths = new Set(partitions.map((partition) => partition.month));
+      const extra = await DashboardHistory.loadPartitions(index, compare, readHistoryJson);
+      partitions.push(...extra.filter((partition) => !knownMonths.has(partition.month)));
+    }
     const data = DashboardHistory.merge(partitions, metrics, daily);
     if (revision !== view.revision) return;
-    Object.assign(view, { selection, period, data });
-    const attribute = viewName === "audience" ? "range" : "operationsRange";
-    const selector = viewName === "audience" ? "[data-range]" : "[data-operations-range]";
-    document.querySelectorAll(selector).forEach((button) => {
+    Object.assign(view, { selection, period, compare, data });
+    const attribute = `${viewName}Range`;
+    document.querySelectorAll(`[data-${viewName}-range]`).forEach((button) => {
       const selected = button.dataset[attribute] === selection;
       button.classList.toggle("active", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    renderHistorySummary(viewName);
-    if (viewName === "audience") {
-      renderAudienceChart();
-      renderActivityChart();
-      const dailySeries = DashboardHistory.series(data, period);
-      replaceChart("engagementHistory", document.getElementById("engagement-history-chart"), {
-        type: "line",
-        data: {
-          labels: dailySeries.map((item) => item.date),
-          datasets: [{
-            label: "Visible retained joke interactions",
-            data: dailySeries.map((item) => item.engagement_total),
-            borderColor: colours[0],
-            spanGaps: false,
-          }],
-        },
-        options: baseOptions(),
-      });
-    } else {
+    if (viewName === "operations") {
+      renderHistorySummary(viewName);
       renderOperationalHistory();
+    } else {
+      renderAudienceChart(viewName);
+      if (viewName === "audience") renderIncomingFollows(view);
     }
     status.hidden = true;
   } catch (error) {
@@ -542,359 +504,234 @@ function baseOptions() {
   };
 }
 
-function renderAudienceChart() {
-  const allSnapshots = snapshotSeries().filter((item) => inRange(item.collected_at));
-  const snapshots = allSnapshots.filter((item) =>
-    ["bluesky_snapshot", "bluesky_daily", "missing"].includes(item.source),
-  );
-  const chartFrame = document.getElementById("audience-chart-frame");
-  const chartCanvas = document.getElementById("audience-chart");
-  const emptyState = document.getElementById("audience-empty");
-  const measured = snapshots.filter((item) => item.followers != null);
-  const hasHistory = measured.length >= 2;
-  chartCanvas.hidden = !hasHistory;
-  emptyState.hidden = hasHistory;
-  chartFrame.classList.toggle("is-empty", !hasHistory);
-
-  if (!hasHistory) {
-    charts.audience?.destroy();
-    delete charts.audience;
-  } else {
-    const baseline = measured[0];
-    const options = baseOptions();
-    options.scales.y.beginAtZero = true;
-    options.scales.y.title = { display: true, text: "Change since first sample" };
-    options.plugins.tooltip.callbacks = {
-      label(context) {
-        const absolute = context.dataset.absoluteValues[context.dataIndex];
-        const change = context.parsed.y;
-        return `${context.dataset.label}: ${change >= 0 ? "+" : ""}${numberFormat.format(change)} (${numberFormat.format(absolute)} total)`;
-      },
-    };
-    replaceChart("audience", chartCanvas, {
-      type: "line",
-      data: {
-        labels: snapshots.map((item) => dateTimeFormat.format(new Date(item.collected_at))),
-        datasets: [
-          {
-            label: "Followers",
-            data: snapshots.map((item) => item.followers == null ? null : item.followers - baseline.followers),
-            absoluteValues: snapshots.map((item) => item.followers),
-            borderColor: colours[0],
-            backgroundColor: colours[0],
-            tension: 0.25,
-          },
-          {
-            label: "Following",
-            data: snapshots.map((item) => item.following == null ? null : item.following - baseline.following),
-            absoluteValues: snapshots.map((item) => item.following),
-            borderColor: colours[2],
-            backgroundColor: colours[2],
-            tension: 0.25,
-          },
-        ],
-      },
-      options,
-    });
-  }
-  renderTable(
-    "audience-table",
-    allSnapshots.map((item) => [
-      dateTimeFormat.format(new Date(item.collected_at)),
-      metricText(item.followers),
-      metricText(item.following),
-      metricText(item.profile_posts),
-      item.source === "bluesky_snapshot"
-        ? "Sampled"
-        : item.source === "bluesky_daily"
-          ? "Daily sample"
-          : item.source === "missing" ? "No sample" : "Reconstructed",
-    ]),
-  );
+function renderAudienceChart(viewName) {
+  const { data, period } = historicalViews[viewName];
+  const field = viewName === "audience" ? "followers" : "following";
+  const daily = DashboardHistory.series(data, period);
+  const values = daily.map((day) => day[field]);
+  const change = DashboardHistory.snapshotDelta(data.snapshots, field, period);
+  setText(`${viewName}-change`, change == null ? "Period change unavailable" : `${signedNumber(change)} in this period`);
+  const options = baseOptions();
+  options.plugins.legend.display = false;
+  replaceChart(viewName, document.getElementById(`${viewName}-chart`), {
+    type: "line",
+    data: {
+      labels: daily.map((day) => day.date),
+      datasets: [{
+        label: field === "followers" ? "Followers" : "Following",
+        data: values,
+        borderColor: field === "followers" ? colours[0] : colours[2],
+        pointRadius: 0,
+      }],
+    },
+    options,
+  });
+  renderTable(`${viewName}-table`, daily.map((day) => [day.date, metricText(day[field])]));
 }
 
-function renderActivityChart() {
-  const activity = activitySeries().filter((item) => inRange(`${item.date}T23:59:59Z`));
+const followOrder = [
+  ["followed_first", "Followed TJB first"],
+  ["followed_back", "Followed TJB back"],
+  ["unknown", "Order unknown"],
+];
+
+function rangeLabel(period) {
+  const end = new Date(`${period.end}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() - 1);
+  return `${period.start} to ${end.toISOString().slice(0, 10)}`;
+}
+
+function incomingSummary(data, followbacks, incoming, packs, period) {
+  const counts = followOrder.map(([key]) => DashboardHistory.dates(period).reduce(
+    (total, date) => total + (incoming?.daily?.[date]?.[key] || 0), 0,
+  ));
+  const hasIncoming = Boolean(incoming?.coverage_started_at && incoming?.last_checked_at
+    && period.start > incoming.coverage_started_at.slice(0, 10)
+    && period.end <= incoming.last_checked_at.slice(0, 10));
+  const selected = Object.entries(followbacks).filter(([date]) => DashboardHistory.inPeriod(date, period));
+  const packCount = packs.reduce((total, pack) => total + Object.entries(pack.daily || {})
+    .filter(([date]) => DashboardHistory.inPeriod(date, period))
+    .reduce((sum, [, count]) => sum + count, 0), 0);
+  const outgoing = selected.length ? DashboardHistory.summary(data, period).follows : null;
+  return {
+    net: DashboardHistory.snapshotDelta(data.snapshots, "followers", period),
+    counts: hasIncoming ? counts : counts.map((count) => count || null),
+    packs: selected.length || packCount ? packCount : null,
+    reciprocated: selected.length ? selected.reduce((sum, [, count]) => sum + count, 0) : null,
+    outgoing,
+  };
+}
+
+function renderIncomingFollows({ data, period, compare }) {
+  const incoming = metrics.incoming_follows;
+  const packs = metrics.starter_pack_attribution?.history || [];
+  const archived = data.activity_runs.filter((run) => run.workflow === "bluesky_follows_and_likes"
+    && run.conclusion === "success" && run.social_summary_observed);
+  const followbacks = data.followbacks || {};
+  if (!data.followbacks) {
+    const runs = new Map([...(metrics.social_activity?.runs || []), ...archived]
+      .map((run) => [run.created_at, run]));
+    for (const run of runs.values()) {
+      const date = run.created_at.slice(0, 10);
+      followbacks[date] = (followbacks[date] || 0) + run.follow_back_added;
+    }
+  }
+  const dates = DashboardHistory.dates(period);
+  const weeks = dates.filter((_, index) => index % 7 === 0).map((start, index) => ({
+    start,
+    end: dates[(index + 1) * 7] || period.end,
+    days: Math.min(7, dates.length - index * 7),
+  }));
+  const weekly = weeks.map((week) => incomingSummary(data, followbacks, incoming, packs, week));
+  const dataset = (label, colour, values, stack) => ({
+    label, data: values, backgroundColor: colour, stack,
+  });
   const options = baseOptions();
   options.scales.y.beginAtZero = true;
   options.scales.y.ticks = { precision: 0 };
-  replaceChart("activity", document.getElementById("activity-chart"), {
+  options.scales.y.stacked = true;
+  replaceChart("incoming", document.getElementById("incoming-chart"), {
     type: "bar",
     data: {
-      labels: activity.map((item) => dateFormat.format(new Date(`${item.date}T00:00:00Z`))),
+      labels: weeks.map((week) => week.start),
       datasets: [
-        { label: "Joke posts", data: activity.map((item) => item.joke_posts), backgroundColor: colours[0] },
-        { label: "Follows", data: activity.map((item) => item.follows ?? null), backgroundColor: colours[2] },
-        { label: "Unfollows", data: activity.map((item) => item.unfollows), backgroundColor: colours[1] },
+        ...followOrder.map(([, label], index) =>
+          dataset(label, colours[index], weekly.map((week) => week.counts[index]), "incoming")),
+        dataset("TJB followed back", colours[3], weekly.map((week) => week.reciprocated), "historical"),
       ],
     },
     options,
   });
-  renderTable(
-    "activity-table",
-    activity.map((item) => [item.date, metricText(item.joke_posts), metricText(item.follows), metricText(item.unfollows)]),
-  );
+  const comparison = [period, compare].map((range) => {
+    const { net, counts, packs: attributed, reciprocated, outgoing } = incomingSummary(data, followbacks, incoming, packs, range);
+    return [`${rangeLabel(range)} (${range.days} days)`, net == null ? "—" : signedNumber(net),
+      ...[...counts, attributed, reciprocated, outgoing].map((value) => value == null ? "—" : metricText(value))];
+  });
+  setText("incoming-period", `${rangeLabel(period)} · UTC`);
+  setText("incoming-note", incoming?.coverage_started_at
+    ? `Incoming follows tracked since ${incoming.coverage_started_at.slice(0, 10)}. Starter-pack follows can also appear in the follow-order counts. TJB followed back is dated by the bot’s action.`
+    : "Incoming order is awaiting its first collection. TJB followed back shows when the bot reciprocated.");
+  renderTable("incoming-table", comparison);
 }
 
-function checkpointSummary(periods, source, checkpoint) {
-  const values = periods
-    .filter((period) => period.source === source)
-    .map((period) => period.checkpoints?.[checkpoint] || {});
-  const observed = values.reduce((total, value) => total + (value.observed || 0), 0);
-  const stillFollowing = values.reduce((total, value) => total + (value.still_following || 0), 0);
-  const pending = values.reduce((total, value) => total + (value.pending_due || 0), 0);
-  return {
-    observed,
-    stillFollowing,
-    pending,
-    rate: observed ? (stillFollowing * 100) / observed : null,
-  };
+function linkedCell(row, label, url) {
+  const cell = document.createElement("td");
+  const link = document.createElement("a");
+  link.href = url;
+  link.textContent = label;
+  cell.append(link);
+  row.append(cell);
 }
 
-function checkpointText(summary) {
-  const pending = summary.pending ? ` · ${numberFormat.format(summary.pending)} due` : "";
-  if (summary.rate === null) return `Not yet observed${pending}`;
-  return `${numberFormat.format(summary.stillFollowing)}/${numberFormat.format(summary.observed)} observed (${percentageFormat.format(summary.rate)}%)${pending}`;
-}
-
-function renderAudienceGrowth() {
-  const growth = metrics.audience_growth || { net_followers: {}, sources: {}, cohorts: { periods: [] } };
-  const periods = growth.cohorts?.periods || [];
-  const net7 = growth.net_followers?.["7"];
-  const net30 = growth.net_followers?.["30"];
-  const engagement30 = metrics.engagement_momentum?.deltas?.["30"];
-  setText("growth-net-7", net7 === null || net7 === undefined ? "--" : signedNumber(net7));
-  setText("growth-net-30", net30 === null || net30 === undefined ? "--" : signedNumber(net30));
-  setText(
-    "growth-engagement-30",
-    engagement30 === null || engagement30 === undefined ? "--" : signedNumber(engagement30),
-  );
-
-  const all30 = ["followback", "interaction", "discovery"].map((source) =>
-    checkpointSummary(periods, source, "30"),
-  );
-  const observed30 = all30.reduce((total, value) => total + value.observed, 0);
-  const retained30 = all30.reduce((total, value) => total + value.stillFollowing, 0);
-  setText(
-    "growth-reciprocity-30",
-    observed30 ? `${percentageFormat.format((retained30 * 100) / observed30)}%` : "--",
-  );
-  setText(
-    "growth-reciprocity-note",
-    observed30
-      ? `${numberFormat.format(retained30)}/${numberFormat.format(observed30)} observed accounts following us`
-      : "No day-30 observations yet",
-  );
-  setText(
-    "growth-coverage",
-    growth.cohorts?.coverage_started_at
-      ? `Cohorts observed since ${dateFormat.format(new Date(growth.cohorts.coverage_started_at))}`
-      : "Collecting source and cohort history",
-  );
-
-  const denominatorLabels = {
-    candidates: "candidates",
-    eligible: "eligible accounts",
-    selected: "selected accounts",
-  };
-  ["followback", "interaction", "discovery"].forEach((source) => {
-    const values = growth.sources?.[source] || {};
-    const checkpoint30 = checkpointSummary(periods, source, "30");
-    const checkpoint90 = checkpointSummary(periods, source, "90");
-    setText(`growth-${source}-acquired`, metricText(values.acquired));
-    let context = values.considered === undefined
-      ? "Collecting activity"
-      : `${numberFormat.format(values.considered)} ${denominatorLabels[values.denominator] || "accounts"}`;
-    if (
-      source === "interaction" &&
-      metrics.social_activity?.completed_runs > 0 &&
-      Number.isFinite(metrics.social_activity.interaction_candidates)
-    ) {
-      context = `${numberFormat.format(metrics.social_activity.interaction_candidates)} candidates; ${context}`;
-    }
-    setText(
-      `growth-${source}-context`,
-      context,
-    );
-    setText(
-      `growth-${source}-success`,
-      values.success_rate === null || values.success_rate === undefined
-        ? "--"
-        : `${numberFormat.format(values.acquired)}/${numberFormat.format(values.considered)} (${percentageFormat.format(values.success_rate)}%)`,
-    );
-    [["30", checkpoint30], ["90", checkpoint90]].forEach(([checkpoint, summary]) => {
-      setText(
-        `growth-${source}-${checkpoint}`,
-        checkpointText(summary),
-      );
+function renderStarterPacks() {
+  const attribution = metrics.starter_pack_attribution || {};
+  const packs = attribution.history || [];
+  const end = Date.parse(metrics.generated_at.slice(0, 10));
+  const days = selectedPackRange === "all" ? null : Number(selectedPackRange);
+  const earliest = packs.flatMap((pack) => Object.keys(pack.daily)).sort()[0];
+  const date = (time) => new Date(time).toISOString().slice(0, 10);
+  const cutoff = days === null ? earliest : date(end - (days - 1) * 86400000);
+  const stop = date(end);
+  const activeDays = (pack) => Object.entries(pack.daily).filter(([day]) => day >= cutoff && day <= stop);
+  const total = (entries) => entries.reduce((sum, [, count]) => sum + count, 0);
+  const ranked = [...packs].sort((left, right) => total(activeDays(right)) - total(activeDays(left)));
+  selectedPacks ??= new Set(ranked.filter((pack) => Object.keys(pack.daily).length).slice(0, 4).map((pack) => pack.url));
+  const body = document.querySelector("#pack-table tbody");
+  body.replaceChildren();
+  ranked.forEach((pack) => {
+    const row = document.createElement("tr");
+    const label = document.createElement("label");
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = selectedPacks.has(pack.url);
+    toggle.disabled = !Object.keys(pack.daily).length;
+    toggle.setAttribute("aria-label", `Chart follows via ${pack.name}`);
+    toggle.addEventListener("change", () => {
+      if (toggle.checked) selectedPacks.add(pack.url);
+      else selectedPacks.delete(pack.url);
+      renderPackChart(ranked, activeDays, cutoff, stop);
     });
+    label.append(toggle);
+    linkedCell(row, pack.name, pack.url);
+    row.firstChild.prepend(label);
+    appendCell(row, total(activeDays(pack)));
+    appendCell(row, total(Object.entries(pack.daily)));
+    appendCell(row, pack.membership_observed_at?.slice(0, 10) || "—");
+    body.append(row);
   });
-
-  renderTable(
-    "growth-cohort-table",
-    periods.map((period) => [
-      period.month,
-      period.source,
-      numberFormat.format(period.acquired),
-      checkpointText(checkpointSummary([period], period.source, "30")),
-      checkpointText(checkpointSummary([period], period.source, "90")),
-    ]),
-  );
-  document.getElementById("growth-cohort-details").hidden = periods.length === 0;
+  const dates = packs.flatMap((pack) => activeDays(pack).map(([day, count]) => [day, pack.name, count]));
+  renderTable("pack-dates", dates.sort((left, right) => right[0].localeCompare(left[0])));
+  setText("pack-period", cutoff ? `${cutoff} to ${stop} · UTC` : "");
+  setText("starter-pack-empty", packs.length
+    ? "Follows attributed by Bluesky. Membership dates show when inclusion was last verified."
+    : "No detailed starter-pack history available yet.");
+  renderPackChart(ranked, activeDays, cutoff, stop);
 }
 
-function renderStarterPackAttribution(starterPacks) {
-  const starterPackList = document.getElementById("starter-pack-list");
-  const starterPackEmpty = document.getElementById("starter-pack-empty");
-  const packs = starterPacks.packs || [];
-  starterPackList.replaceChildren();
-  setText("starter-pack-total-7", metricText(starterPacks.last_checked_at ? starterPacks.windows?.["7"] : null));
-  setText("starter-pack-total-30", metricText(starterPacks.last_checked_at ? starterPacks.windows?.["30"] : null));
-  setText(
-    "starter-pack-history-note",
-    starterPacks.coverage_started_at
-      ? `${numberFormat.format(starterPacks.window_days || 30)}-day attributed follows`
-      : "Collecting attribution history",
-  );
-  packs.forEach((pack) => {
-    const item = document.createElement("li");
-    const link = document.createElement("a");
-    const details = document.createElement("span");
-    const name = document.createElement("strong");
-    const creator = document.createElement("small");
-    const count = document.createElement("strong");
-    link.href = pack.url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    name.textContent = pack.name || "Starter pack";
-    creator.textContent = pack.creator_handle ? `by @${pack.creator_handle}` : "View on Bluesky";
-    count.textContent = `${numberFormat.format(pack.follows || 0)} · ${percentageFormat.format(pack.share_30_day || 0)}%`;
-    details.append(name, creator);
-    link.append(details, count);
-    item.append(link);
-    starterPackList.append(item);
+function renderPackChart(packs, activeDays, cutoff, stop) {
+  const selected = packs.filter((pack) => selectedPacks.has(pack.url));
+  const frame = document.getElementById("pack-chart-frame");
+  frame.hidden = !selected.length || !cutoff;
+  if (frame.hidden) return;
+  const labels = [...new Set([cutoff, stop, ...selected.flatMap((pack) => activeDays(pack).map(([day]) => day))])].sort();
+  const options = baseOptions();
+  options.scales.y.beginAtZero = true;
+  options.scales.y.ticks = { precision: 0 };
+  replaceChart("packs", document.getElementById("pack-chart"), {
+    type: "line",
+    data: {
+      datasets: selected.map((pack, index) => {
+        let total = 0;
+        const daily = Object.fromEntries(activeDays(pack));
+        return {
+          label: pack.name,
+          data: labels.map((day) => ({ x: Date.parse(day), y: total += daily[day] || 0 })),
+          borderColor: colours[index % colours.length],
+          stepped: "after",
+        };
+      }),
+    },
+    options: {
+      ...options,
+      plugins: {
+        ...options.plugins,
+        tooltip: { callbacks: { title: ([item]) => new Date(item.parsed.x).toISOString().slice(0, 10) } },
+      },
+      scales: {
+        ...options.scales,
+        x: {
+          type: "linear",
+          ticks: { maxTicksLimit: 6, callback: (value) => new Date(value).toISOString().slice(0, 10) },
+        },
+      },
+    },
   });
-  starterPackEmpty.hidden = packs.length > 0;
-}
-
-function renderNetworkMaintenance(network) {
-  const responseWindow = network.response_window;
-  const unfollow = network.unfollow;
-  const hasUnfollowHistory = unfollow?.completed_runs > 0;
-  setText(
-    "response-window-duration",
-    responseWindow?.days == null
-      ? "Duration unavailable"
-      : `${numberFormat.format(responseWindow.days)}-day protection`,
-  );
-  setText("response-window-active", metricText(responseWindow?.active));
-  setText("response-discovery", metricText(responseWindow?.by_source?.discovery));
-  setText("response-interaction", metricText(responseWindow?.by_source?.interaction));
-  setText("response-other", metricText(responseWindow?.by_source?.other));
-  setText("unfollow-processed", metricText(hasUnfollowHistory ? unfollow.processed : null));
-  setText("unfollow-completed", metricText(hasUnfollowHistory ? unfollow.unfollowed : null));
-  setText("unfollow-pending", metricText(hasUnfollowHistory ? unfollow.cap_remaining : null));
-  setText(
-    "unfollow-exceptions",
-    hasUnfollowHistory
-      ? numberFormat.format(unfollow.failed + unfollow.missing_records)
-      : "--",
-  );
-  setText(
-    "unfollow-history-note",
-    hasUnfollowHistory
-      ? `${numberFormat.format(unfollow.completed_runs)} runs observed · ${numberFormat.format(unfollow.stopped_early_runs)} stopped early`
-      : "Maintenance history will appear after the next completed run.",
-  );
-}
-
-function renderSocialActivity() {
-  const starterPacks = metrics.starter_pack_attribution || { packs: [] };
-  const network = metrics.network_maintenance || {};
-  const unfollow = network.unfollow;
-  renderStarterPackAttribution(starterPacks);
-  renderNetworkMaintenance(network);
-  renderTable(
-    "unfollow-table",
-    (unfollow?.runs || []).map((run) => [
-      dateTimeFormat.format(new Date(run.created_at)),
-      run.eligible,
-      run.processed,
-      run.unfollowed,
-      run.failed + run.missing_records,
-      run.stopped_early ? "Yes" : "No",
-    ]),
-  );
 }
 
 function renderReposts() {
   const reposts = metrics.reposts || {};
   const summary = reposts.windows?.[selectedRepostRange];
-  setText("repost-total", metricText(summary?.total));
-  setText("repost-authors", metricText(summary?.distinct_authors));
-  setText("repost-images", metricText(summary?.image));
-  setText("repost-replies", metricText(summary?.replies));
-  setText(
-    "repost-coverage",
-    reposts.collected_at
-      ? `Retained reposts as of ${dateTimeFormat.format(new Date(reposts.collected_at))}; refreshed by the daily inventory scan.`
-      : "Collecting repost inventory; no complete scan is available yet.",
-  );
-  setText(
-    "repost-outcomes",
-    `${metricText(reposts.confirmed_publications)} confirmed pilot publications · ${metricText(reposts.confirmed_removals)} removals · ${metricText(reposts.pending_reviews)} awaiting review · ${metricText(reposts.uncertain_outcomes)} uncertain outcomes`,
-  );
-  setText(
-    "repost-format-note",
-    summary
-      ? `${numberFormat.format(summary.text)} text posts · ${numberFormat.format(summary.unknown_format)} unknown/other formats · ${numberFormat.format(summary.unknown_reply)} with unknown reply status`
-      : "Format and reply breakdowns require a complete inventory scan.",
-  );
-  const body = document.querySelector("#repost-author-table tbody");
-  body.replaceChildren();
-  (summary?.authors || []).forEach((author) => {
-    const row = document.createElement("tr");
-    const name = document.createElement("td");
-    if (author.handle) {
-      const link = document.createElement("a");
-      link.href = `https://bsky.app/profile/${encodeURIComponent(author.handle)}`;
-      link.textContent = `@${author.handle}`;
-      link.target = "_blank";
-      link.rel = "noreferrer";
-      name.append(link);
-    } else {
-      name.textContent = "Unavailable author";
-    }
-    row.append(name);
-    [numberFormat.format(author.count), `${percentageFormat.format(author.share * 100)}%`].forEach((value) => {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.append(cell);
+  setText("repost-coverage", summary
+    ? `${metricText(summary.total)} repost${summary.total === 1 ? "" : "s"} from ${metricText(summary.distinct_authors)} author${summary.distinct_authors === 1 ? "" : "s"}`
+    : "Repost totals are awaiting a complete inventory.");
+  for (const [id, authors, fields] of [
+    ["repost-author-table", summary?.authors || [], ["count"]],
+    ["repost-review-table", reposts.author_reviews || [], ["reviewed", "approved", "removed"]],
+  ]) {
+    const body = document.querySelector(`#${id} tbody`);
+    body.replaceChildren();
+    authors.forEach((author) => {
+      const row = document.createElement("tr");
+      if (author.handle) {
+        linkedCell(row, `@${author.handle}`, `https://bsky.app/profile/${encodeURIComponent(author.handle)}`);
+      } else {
+        appendCell(row, "Unavailable author");
+      }
+      fields.forEach((field) => appendCell(row, metricText(author[field])));
+      body.append(row);
     });
-    body.append(row);
-  });
-  document.getElementById("repost-empty").hidden = Boolean(summary?.total);
-  const daily = summary?.daily || [];
-  renderTable("repost-daily-table", daily.map((day) => [day.date, day.count]));
-  const canvas = document.getElementById("repost-chart");
-  canvas.hidden = daily.length === 0;
-  document.getElementById("repost-chart-empty").hidden = daily.length > 0;
-  document.getElementById("repost-chart-frame").classList.toggle("is-empty", daily.length === 0);
-  if (daily.length) {
-    const options = baseOptions();
-    options.scales.y.beginAtZero = true;
-    replaceChart("reposts", canvas, {
-      type: "bar",
-      data: {
-        labels: daily.map((day) => day.date),
-        datasets: [{ label: "Retained reposts", data: daily.map((day) => day.count), backgroundColor: colours[2] }],
-      },
-      options,
-    });
-  } else {
-    charts.reposts?.destroy();
-    delete charts.reposts;
   }
+  document.getElementById("repost-review-details").hidden = !(reposts.author_reviews || []).length;
 }
 
 function renderTable(id, rows) {
@@ -1407,139 +1244,95 @@ function renderTopPosts() {
   loadBlueskyEmbeds(container);
 }
 
-function performancePeriod(period) {
-  const end = new Date(`${period.end}T00:00:00Z`);
-  end.setUTCDate(end.getUTCDate() - 1);
-  const start = new Date(`${period.start}T00:00:00Z`);
-  return `${dateFormat.format(start)} to ${dateFormat.format(end)}`;
-}
-
-function renderPerformanceGroups(checkpoint, minimum) {
-  const body = document.querySelector("#performance-comparison-table tbody");
-  body.replaceChildren();
-  const groups = [
-    ...checkpoint.providers.map((item) => ({ ...item, label: displayName(item.provider) })),
-    ...checkpoint.publishing_hours.map((item) => ({ ...item, label: `${item.utc_hour} UTC publishing hour` })),
-  ];
-  groups.forEach((item) => {
-    const row = document.createElement("tr");
-    const ready = item.observed >= minimum;
-    appendCell(row, item.label);
-    appendCell(row, `${item.observed} observed / ${item.missed} missed`);
-    appendCell(row, ready ? metricText(item.mean) : `Needs ${minimum} observations`);
-    appendCell(row, ready ? metricText(item.median) : "--");
-    appendCell(row, ready ? `${percentageFormat.format(item.zero_share)}%` : "--");
-    body.append(row);
-  });
-}
-
-function renderPerformancePosts(posts) {
+function renderJokePerformance() {
+  const now = Date.parse(metrics.generated_at);
+  const cutoff = selectedPerformanceRange === "all" ? -Infinity : now - Number(selectedPerformanceRange) * 86400000;
+  const posts = (metrics.joke_performance?.first_month || [])
+    .filter((post) => Date.parse(post.created_at) >= cutoff)
+    .map((post) => ({ ...post, total: Object.values(post.engagement).reduce((sum, value) => sum + value, 0) }))
+    .sort((left, right) => right.total - left.total || right.created_at.localeCompare(left.created_at))
+    .slice(0, 6);
+  const bars = document.getElementById("performance-chart");
   const container = document.getElementById("performance-posts");
+  bars.replaceChildren();
   container.replaceChildren();
-  document.getElementById("performance-posts-empty").hidden = posts.length > 0;
-  posts.forEach((post) => {
-    const article = document.createElement("article");
-    article.className = "performance-post";
-    const text = document.createElement("p");
-    text.textContent = post.text;
-    const observation = document.createElement("p");
-    // Do not round a near-deadline observation up to the excluded boundary.
-    const age = Math.floor(post.age_hours * 100) / 100;
-    observation.textContent = `${numberFormat.format(Object.values(post.engagement).reduce((sum, value) => sum + value, 0))} interactions observed at ${numberFormat.format(age)} hours old (${dateTimeFormat.format(new Date(post.observed_at))}).`;
+  document.getElementById("performance-posts-empty").hidden = Boolean(posts.length);
+  posts.forEach((post, index) => {
+    const rank = `#${index + 1}`;
+    const score = `${metricText(post.total)} interactions`;
+    const row = document.createElement("li");
     const link = document.createElement("a");
-    link.href = `https://bsky.app/profile/${encodeURIComponent(metrics.account.handle)}/post/${encodeURIComponent(post.uri.split("/").at(-1))}`;
-    link.textContent = "View public joke on Bluesky";
-    article.append(text, observation, link);
+    link.href = `#first-month-joke-${index + 1}`;
+    link.textContent = rank;
+    link.setAttribute("aria-label", `Joke ${index + 1}`);
+    const track = document.createElement("progress");
+    track.max = Math.max(1, posts[0].total);
+    track.value = post.total;
+    track.setAttribute("aria-label", `${rank} ${score}`);
+    const value = document.createElement("span");
+    value.textContent = metricText(post.total);
+    row.append(link, track, value);
+    bars.append(row);
+
+    const article = document.createElement("article");
+    article.id = `first-month-joke-${index + 1}`;
+    const title = document.createElement("h3");
+    const day = Math.min(30, Math.floor((now - Date.parse(post.created_at)) / 86400000) + 1);
+    title.textContent = `${rank} · ${score}${post.counting ? ` · Still counting, day ${day} of 30` : ""}`;
+    const card = createPostEmbed({
+      ...post,
+      url: `https://bsky.app/profile/${encodeURIComponent(metrics.account.handle)}/post/${encodeURIComponent(post.uri.split("/").at(-1))}`,
+    });
+    card.classList.remove("bluesky-embed");
+    delete card.dataset.blueskyUri;
+    article.append(title, card);
     container.append(article);
   });
 }
 
-function renderJokePerformance() {
-  const performance = metrics.joke_performance;
-  const checkpoint = performance?.checkpoints?.[selectedPerformanceAge];
-  document.getElementById("performance-content").hidden = !checkpoint;
-  if (!checkpoint) {
-    setText("performance-coverage", "Collecting comparable-age history. Earlier checkpoint counts cannot be reconstructed.");
-    return;
-  }
-  const current = checkpoint.periods.recent;
-  const previous = checkpoint.periods.previous;
-  const band = checkpoint.window_hours.join("–");
-  const coverage = checkpoint.coverage;
-  setText("performance-coverage", `Tracking since ${dateTimeFormat.format(new Date(performance.coverage_started_at))}. ${coverage.observed} observations; ${coverage.missed} missed; ${coverage.pending} pending; ${coverage.before_coverage} checkpoints predate tracking. Receipts retained for ${performance.retention_days} days.`);
-  setText("performance-period", `Publishing cohorts: ${performancePeriod(current)} compared with ${performancePeriod(previous)}. Each period is 30 complete UTC publishing days whose ${band}-hour windows have closed.`);
-  setText("performance-samples", `${current.observed} / ${current.observed + current.missed}`);
-  setText("performance-sample-note", `${current.missed} missed; ${current.before_coverage} before tracking. Previous period: ${previous.observed} observations, ${previous.missed} missed.`);
-  setText("performance-mean", metricText(current.mean));
-  setText("performance-median", metricText(current.median));
-  setText("performance-zero", current.zero_share == null ? "--" : `${percentageFormat.format(current.zero_share)}%`);
-  setText("performance-mean-change", historyComparison(current.mean, previous.mean));
-  setText("performance-median-change", historyComparison(current.median, previous.median));
-  setText("performance-zero-change", historyComparison(current.zero_share, previous.zero_share, true));
-  setText("performance-empty", current.observed ? `Observed sample only, not impressions or causal attribution. All counts below use ${band}-hour observations.` : `Collecting comparable-age history: no ${band}-hour observations in this mature publishing cohort. Missing observations are not zero interactions.`);
-  setText("performance-breakdown", current.observed ? Object.entries(current.engagement).map(([name, count]) => `${name}: ${numberFormat.format(count)}`).join(" · ") : "Interaction breakdown unavailable until a checkpoint is observed.");
-  setText("performance-comparison-note", `Same mature publishing cohort and age band. Descriptive only: providers and UTC publishing hours may have different audiences. Group averages require ${performance.comparison_min_posts} observed posts; missed observations may bias samples. Publishing hour is not an inferred scheduled slot.`);
-  renderPerformanceGroups(checkpoint, performance.comparison_min_posts);
-  renderPerformancePosts(checkpoint.top_posts);
-  const months = checkpoint.months;
-  replaceChart("jokePerformance", document.getElementById("performance-chart"), {
-    type: "line",
-    data: {
-      labels: months.map((item) => `${item.month} (n=${item.observed})`),
-      datasets: [
-        { label: `Mean at ${band} hours`, data: months.map((item) => item.mean), borderColor: colours[0], spanGaps: false },
-        { label: `Median at ${band} hours`, data: months.map((item) => item.median), borderColor: colours[1], spanGaps: false },
-      ],
-    },
-    options: baseOptions(),
-  });
-}
-
 function renderCharts() {
-  renderAudienceChart();
-  renderActivityChart();
-  renderAudienceGrowth();
-  renderSocialActivity();
+  renderStarterPacks();
   renderReposts();
   renderEngagement();
   renderJokePerformance();
 }
 
 function bindRangeControls() {
-  document.querySelectorAll("[data-repost-range]").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedRepostRange = button.dataset.repostRange;
-      document.querySelectorAll("[data-repost-range]").forEach((item) => {
-        const selected = item === button;
-        item.classList.toggle("active", selected);
-        item.setAttribute("aria-pressed", String(selected));
+  for (const [type, callback] of [
+    ["repost", (value) => { selectedRepostRange = value; renderReposts(); }],
+    ["pack", (value) => { selectedPackRange = value; renderStarterPacks(); }],
+    ["performance", (value) => { selectedPerformanceRange = value; renderJokePerformance(); }],
+  ]) {
+    const buttons = document.querySelectorAll(`[data-${type}-range]`);
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      buttons.forEach((item) => {
+        item.classList.toggle("active", item === button);
+        item.setAttribute("aria-pressed", String(item === button));
       });
-      renderReposts();
-    });
-  });
+      callback(button.dataset[`${type}Range`]);
+    }));
+  }
   document.getElementById("slot-exceptions-inspect").addEventListener("click", () => {
     document.getElementById("slot-exceptions-region").focus();
   });
-  document.querySelectorAll("[data-range]").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectHistoricalPeriod("audience", button.dataset.range);
+  ["audience", "following", "operations"].forEach((viewName) => {
+    document.querySelectorAll(`[data-${viewName}-range]`).forEach((button) => {
+      button.addEventListener("click", () => selectHistoricalPeriod(viewName, button.dataset[`${viewName}Range`]));
     });
-  });
-  document.querySelectorAll("[data-operations-range]").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectHistoricalPeriod("operations", button.dataset.operationsRange);
-    });
-  });
-  ["audience", "operations"].forEach((viewName) => {
     const form = document.getElementById(`${viewName}-history-custom`);
     const start = document.getElementById(`${viewName}-history-start`);
     const end = document.getElementById(`${viewName}-history-end`);
+    const compareStart = document.getElementById("audience-compare-start");
+    const compareEnd = document.getElementById("audience-compare-end");
     const lastComplete = new Date(`${metrics.generated_at.slice(0, 10)}T00:00:00Z`);
     lastComplete.setUTCDate(lastComplete.getUTCDate() - 1);
-    start.max = end.max = lastComplete.toISOString().slice(0, 10);
+    start.max = end.max = compareStart.max = compareEnd.max = lastComplete.toISOString().slice(0, 10);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      void updateHistoricalView(viewName, "custom", { start: start.value, end: end.value });
+      void updateHistoricalView(viewName, "custom", {
+        start: start.value, end: end.value,
+        ...(viewName === "audience" ? { compareStart: compareStart.value, compareEnd: compareEnd.value } : {}),
+      });
     });
   });
   document.querySelectorAll("[data-top-range]").forEach((button) => {
@@ -1553,17 +1346,7 @@ function bindRangeControls() {
       renderTopPosts();
     });
   });
-  document.querySelectorAll("[data-performance-age]").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedPerformanceAge = button.dataset.performanceAge;
-      document.querySelectorAll("[data-performance-age]").forEach((item) => {
-        const selected = item === button;
-        item.classList.toggle("active", selected);
-        item.setAttribute("aria-pressed", String(selected));
-      });
-      renderJokePerformance();
-    });
-  });
+
 }
 
 function selectHistoricalPeriod(viewName, selection) {
@@ -1591,6 +1374,7 @@ async function initialise() {
     renderTopPosts();
     bindRangeControls();
     void updateHistoricalView("audience", "30");
+    void updateHistoricalView("following", "30");
     if (dashboardViewFromHash() === "operations") void updateHistoricalView("operations", "30");
   } catch (error) {
     console.error(error);

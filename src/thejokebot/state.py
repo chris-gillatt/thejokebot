@@ -524,6 +524,7 @@ def record_starter_pack_attribution_scan(
     )
 
     packs = attribution["packs"]
+    history = attribution.setdefault("pack_history", {})
     for observation in observations:
         pack_uri = str(observation.get("pack_uri") or "").strip()
         observed_date = str(observation.get("date") or "").strip()
@@ -534,10 +535,21 @@ def record_starter_pack_attribution_scan(
         pack["creator_handle"] = str(observation.get("creator_handle") or "").strip()
         pack["last_observed_at"] = str(observation.get("observed_at") or checked_at)
         daily_counts = pack.setdefault("daily_counts", {})
+        archive = history.setdefault(pack_uri, {"daily_counts": {}})
+        archive.update(name=pack["name"], creator_handle=pack["creator_handle"])
+        if observed_date not in archive["daily_counts"]:
+            archive["daily_counts"][observed_date] = int(
+                daily_counts.get(observed_date) or 0
+            )
+        archive["daily_counts"][observed_date] += 1
         daily_counts[observed_date] = int(daily_counts.get(observed_date) or 0) + 1
 
     for pack_uri, pack in list(packs.items()):
         daily_counts = pack.setdefault("daily_counts", {})
+        archive = history.setdefault(pack_uri, {"daily_counts": {}})
+        archive.update(name=pack.get("name"), creator_handle=pack.get("creator_handle"))
+        for date, count in daily_counts.items():
+            archive["daily_counts"].setdefault(date, count)
         pack["daily_counts"] = {
             date: int(count)
             for date, count in sorted(daily_counts.items())

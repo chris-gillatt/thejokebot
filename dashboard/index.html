@@ -21,15 +21,15 @@
         [role="tabpanel"][hidden] { display: block; }
       </style>
     </noscript>
-    <link rel="stylesheet" href="styles.css?v=27" />
+    <link rel="stylesheet" href="styles.css?v=28" />
     <script
       src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
       integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
       crossorigin="anonymous"
       defer
     ></script>
-    <script src="history.js?v=3" defer></script>
-    <script src="app.js?v=23" defer></script>
+    <script src="history.js?v=4" defer></script>
+    <script src="app.js?v=24" defer></script>
   </head>
   <body>
     <noscript>
@@ -108,298 +108,93 @@
 
       <section class="dashboard-section" aria-labelledby="trends-heading">
         <div class="section-inner">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Account pulse</p>
-              <h2 id="trends-heading">Growth over time</h2>
-            </div>
-            <div class="range-control history-controls" role="group" aria-label="Audience historical date range">
-              <button type="button" data-range="7" aria-pressed="false">7 days</button>
-              <button type="button" data-range="30" aria-pressed="true" class="active">30 days</button>
-              <button type="button" data-range="90" aria-pressed="false">90 days</button>
-              <button type="button" data-range="ytd" aria-pressed="false">Year to date</button>
-              <button type="button" data-range="all" aria-pressed="false">All</button>
-              <button type="button" data-range="custom" aria-pressed="false">Custom</button>
-            </div>
-          </div>
-
-          <form id="audience-history-custom" class="history-custom" hidden>
-            <label>First UTC day <input id="audience-history-start" type="date" required /></label>
-            <label>Last UTC day <input id="audience-history-end" type="date" required /></label>
-            <button type="submit">Apply audience period</button>
-          </form>
-          <p id="audience-history-status" class="history-status" role="status" hidden></p>
-          <p id="audience-history-period">Last 30 complete UTC days</p>
-          <p class="data-note">These controls apply to the historical charts and summaries below. Current account counters, rolling source activity, cohort outcomes and top-post controls retain their separately labelled windows.</p>
-          <div class="growth-summary" aria-label="Selected audience period">
-            <div class="growth-stat"><span>Sampled net followers</span><strong id="audience-history-followers">--</strong><small id="audience-history-followers-comparison">Loading comparison</small></div>
-            <div class="growth-stat"><span>Jokes published</span><strong id="audience-history-jokes">--</strong><small id="audience-history-jokes-comparison">Loading comparison</small></div>
-            <div class="growth-stat"><span>Outgoing follows</span><strong id="audience-history-follows">--</strong><small id="audience-history-follows-comparison">Loading comparison</small></div>
-            <div class="growth-stat"><span>Visible engagement change</span><strong id="audience-history-engagement">--</strong><small id="audience-history-engagement-comparison">Loading comparison</small></div>
-          </div>
-          <p id="audience-history-coverage" class="data-note">Historical coverage is being checked.</p>
-
+          <div class="section-heading"><h2 id="trends-heading">Audience</h2></div>
           <div class="chart-grid">
             <article class="chart-block">
-              <div class="chart-title">
-                <h3>Audience change</h3>
-                <span>Change from the first sampled account snapshot</span>
+              <div class="chart-title"><h3>Followers</h3><span id="audience-change"></span></div>
+              <div class="range-control history-controls" role="group" aria-label="Followers date range">
+                  <button type="button" data-audience-range="7" aria-pressed="false">7 days</button>
+                  <button type="button" data-audience-range="30" aria-pressed="true" class="active">30 days</button>
+                  <button type="button" data-audience-range="90" aria-pressed="false">90 days</button>
+                  <button type="button" data-audience-range="all" aria-pressed="false">All</button>
+                  <button type="button" data-audience-range="custom" aria-pressed="false">Custom</button>
               </div>
-              <div class="chart-frame audience-chart-frame" id="audience-chart-frame">
-                <canvas id="audience-chart"></canvas>
-                <p class="chart-empty" id="audience-empty" hidden>
-                  Audience history will appear after the next account sample.
-                </p>
-              </div>
+              <form id="audience-history-custom" class="history-custom" hidden>
+                <label>First UTC day <input id="audience-history-start" type="date" required /></label>
+                <label>Last UTC day <input id="audience-history-end" type="date" required /></label>
+                <label>Compare from <input id="audience-compare-start" type="date" /></label>
+                <label>Compare to <input id="audience-compare-end" type="date" /></label>
+                <button type="submit">Apply dates</button>
+              </form>
+              <p id="audience-history-status" class="history-status" role="status" hidden></p>
+              <div class="chart-frame"><canvas id="audience-chart" aria-label="Followers over time"></canvas></div>
               <details>
-                <summary>View audience data</summary>
-                <div class="table-scroll">
-                  <table id="audience-table">
-                    <thead><tr><th>Date</th><th>Followers</th><th>Following</th><th>Posts</th><th>Source</th></tr></thead>
-                    <tbody></tbody>
-                  </table>
-                </div>
-              </details>
-            </article>
-
-            <article class="chart-block">
-              <div class="chart-title">
-                <h3>Publishing rhythm</h3>
-                <span>Jokes, follows, and unfollows by day</span>
-              </div>
-              <div class="chart-frame">
-                <canvas id="activity-chart"></canvas>
-              </div>
-              <details>
-                <summary>View activity data</summary>
-                <div class="table-scroll">
-                  <table id="activity-table">
-                    <thead><tr><th>Date</th><th>Jokes</th><th>Follows</th><th>Unfollows</th></tr></thead>
-                    <tbody></tbody>
-                  </table>
-                </div>
+                <summary>View daily totals</summary>
+                <div class="table-scroll"><table id="audience-table"><thead><tr><th>UTC date</th><th>Followers</th></tr></thead><tbody></tbody></table></div>
               </details>
             </article>
             <article class="chart-block">
-              <div class="chart-title"><h3>Visible engagement over time</h3><span>Sampled retained-joke totals; removed or hidden posts can reduce the series</span></div>
-              <div class="chart-frame"><canvas id="engagement-history-chart"></canvas></div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="dashboard-section audience-growth-section" aria-labelledby="audience-growth-heading">
-        <div class="section-inner">
-          <div class="section-heading audience-growth-heading">
-            <div>
-              <p class="eyebrow">Network growth</p>
-              <h2 id="audience-growth-heading">Audience growth</h2>
-            </div>
-            <p class="section-note growth-note" id="growth-coverage">Collecting source and cohort history</p>
-          </div>
-
-          <div class="growth-summary" aria-label="Audience growth summary">
-            <div class="growth-stat">
-              <span>7-day net followers</span>
-              <strong id="growth-net-7">--</strong>
-              <small>Observed account snapshots</small>
-            </div>
-            <div class="growth-stat">
-              <span>30-day net followers</span>
-              <strong id="growth-net-30">--</strong>
-              <small>Observed account snapshots</small>
-            </div>
-            <div class="growth-stat">
-              <span>30-day engagement gain</span>
-              <strong id="growth-engagement-30">--</strong>
-              <small>Visible joke interactions</small>
-            </div>
-            <div class="growth-stat">
-              <span>Following us at day 30</span>
-              <strong id="growth-reciprocity-30">--</strong>
-              <small id="growth-reciprocity-note">Collecting cohort history</small>
-            </div>
-          </div>
-
-          <p class="growth-explanation">Counts below are outgoing follows completed in the last 30 days, not new followers gained. Candidate counts are summed workflow observations and may include the same account more than once. Follow completion uses each source's measured candidate, eligible or selected count. Day-30 and day-90 outcomes use observed acquisition cohorts, not the last 30 days of activity.</p>
-          <div class="growth-source-grid" aria-label="30-day outgoing follows and observed relationship outcomes">
-            <article class="growth-source" data-growth-source="followback">
-              <span>Follow-backs</span>
-              <strong id="growth-followback-acquired">--</strong>
-              <small>Existing followers followed back</small>
-              <small id="growth-followback-context">Collecting activity</small>
-              <dl><div><dt>Follow completion</dt><dd id="growth-followback-success">--</dd></div><div><dt>Still following at day 30</dt><dd id="growth-followback-30">--</dd></div><div><dt>Still following at day 90</dt><dd id="growth-followback-90">--</dd></div></dl>
-            </article>
-            <article class="growth-source" data-growth-source="interaction">
-              <span>Interaction-led</span>
-              <strong id="growth-interaction-acquired">--</strong>
-              <small>Outgoing follows after interactions</small>
-              <small id="growth-interaction-context">Collecting activity</small>
-              <dl><div><dt>Follow completion</dt><dd id="growth-interaction-success">--</dd></div><div><dt>Following us at day 30</dt><dd id="growth-interaction-30">--</dd></div><div><dt>Following us at day 90</dt><dd id="growth-interaction-90">--</dd></div></dl>
-            </article>
-            <article class="growth-source" data-growth-source="discovery">
-              <span>Discovery</span>
-              <strong id="growth-discovery-acquired">--</strong>
-              <small>Outgoing follows from discovery</small>
-              <small id="growth-discovery-context">Collecting activity</small>
-              <dl><div><dt>Follow completion</dt><dd id="growth-discovery-success">--</dd></div><div><dt>Following us at day 30</dt><dd id="growth-discovery-30">--</dd></div><div><dt>Following us at day 90</dt><dd id="growth-discovery-90">--</dd></div></dl>
+              <div class="chart-title"><h3>Following</h3><span id="following-change"></span></div>
+              <div class="range-control history-controls" role="group" aria-label="Following date range">
+                  <button type="button" data-following-range="7" aria-pressed="false">7 days</button>
+                  <button type="button" data-following-range="30" aria-pressed="true" class="active">30 days</button>
+                  <button type="button" data-following-range="90" aria-pressed="false">90 days</button>
+                  <button type="button" data-following-range="all" aria-pressed="false">All</button>
+                  <button type="button" data-following-range="custom" aria-pressed="false">Custom</button>
+              </div>
+              <form id="following-history-custom" class="history-custom" hidden>
+                <label>First UTC day <input id="following-history-start" type="date" required /></label>
+                <label>Last UTC day <input id="following-history-end" type="date" required /></label>
+                <button type="submit">Apply dates</button>
+              </form>
+              <p id="following-history-status" class="history-status" role="status" hidden></p>
+              <div class="chart-frame"><canvas id="following-chart" aria-label="Following over time"></canvas></div>
+              <details>
+                <summary>View daily totals</summary>
+                <div class="table-scroll"><table id="following-table"><thead><tr><th>UTC date</th><th>Following</th></tr></thead><tbody></tbody></table></div>
+              </details>
             </article>
           </div>
 
-          <details id="growth-cohort-details">
-            <summary>View cohort observations</summary>
+          <article class="chart-block stats-detail">
+            <div class="chart-title"><h3>How new followers arrive</h3><span id="incoming-period"></span></div>
+            <p id="incoming-note" class="data-note"></p>
+            <div class="chart-frame"><canvas id="incoming-chart" aria-label="Weekly incoming follows and historical follow-backs"></canvas></div>
             <div class="table-scroll">
-              <table id="growth-cohort-table">
-                <thead><tr><th>Follow cohort month</th><th>Source</th><th>Follows made</th><th>Following us at day 30</th><th>Following us at day 90</th></tr></thead>
-                <tbody></tbody>
-              </table>
+              <table id="incoming-table"><thead><tr><th>Period (UTC)</th><th>Net followers</th><th>Followed TJB first</th><th>Followed TJB back</th><th>Order unknown</th><th>Via starter packs</th><th>TJB followed back</th><th>Observed outgoing follows</th></tr></thead><tbody></tbody></table>
             </div>
-          </details>
-        </div>
-      </section>
+          </article>
 
-      <section class="dashboard-section social-section" aria-labelledby="social-heading">
-        <div class="section-inner">
-          <div class="section-heading social-heading">
-            <div>
-              <p class="eyebrow">Account relationships</p>
-              <h2 id="social-heading">Relationship health</h2>
+          <article class="chart-block stats-detail">
+            <div class="chart-title"><h3>Starter packs</h3><span id="pack-period"></span></div>
+            <div class="range-control" role="group" aria-label="Starter pack date range">
+              <button type="button" data-pack-range="30" aria-pressed="false">30 days</button>
+              <button type="button" data-pack-range="90" aria-pressed="false">90 days</button>
+              <button type="button" data-pack-range="365" class="active" aria-pressed="true">Year</button>
+              <button type="button" data-pack-range="all" aria-pressed="false">All</button>
             </div>
-            <p class="section-note social-note">Response windows, maintenance, and attributed introductions</p>
-          </div>
-
-          <div class="social-layout">
-            <article class="social-block maintenance-block" aria-labelledby="maintenance-heading">
-              <div class="social-block-heading">
-                <h3 id="maintenance-heading">Network maintenance</h3>
-                <p id="unfollow-history-note">Collecting history</p>
-              </div>
-              <div class="response-window">
-                <div><span>Active response window</span><strong id="response-window-active">--</strong><small id="response-window-duration">Duration unavailable</small></div>
-                <dl>
-                  <div><dt>Discovery</dt><dd id="response-discovery">--</dd></div>
-                  <div><dt>Interaction</dt><dd id="response-interaction">--</dd></div>
-                  <div><dt>Other</dt><dd id="response-other">--</dd></div>
-                </dl>
-              </div>
-              <div class="maintenance-summary">
-                <div><span>Reviewed</span><strong id="unfollow-processed">--</strong></div>
-                <div><span>Completed</span><strong id="unfollow-completed">--</strong></div>
-                <div><span>Unreviewed in past runs</span><strong id="unfollow-pending">--</strong></div>
-                <div><span>Exceptions</span><strong id="unfollow-exceptions">--</strong></div>
-              </div>
-              <p class="growth-explanation">The historical remainder sums unreviewed candidates across past runs, not a currently observed maintenance queue. An account can appear in more than one review.</p>
-              <details>
-                <summary>View maintenance run data</summary>
-                <div class="table-scroll social-table-scroll">
-                  <table id="unfollow-table">
-                    <thead><tr><th>Date</th><th>Eligible</th><th>Reviewed</th><th>Completed</th><th>Exceptions</th><th>Stopped early</th></tr></thead>
-                    <tbody></tbody>
-                  </table>
-                </div>
-              </details>
-            </article>
-
-            <article class="social-block starter-pack-block" aria-labelledby="starter-pack-heading">
-              <div class="social-block-heading starter-pack-heading">
-                <div>
-                  <h3 id="starter-pack-heading">Starter pack introductions</h3>
-                  <p id="starter-pack-history-note">Collecting attribution history</p>
-                </div>
-                <div class="starter-pack-totals" aria-label="Attributed starter-pack introductions">
-                  <div><span>7 days</span><strong id="starter-pack-total-7">--</strong></div>
-                  <div><span>30 days</span><strong id="starter-pack-total-30">--</strong></div>
-                </div>
-              </div>
-              <ul id="starter-pack-list" class="starter-pack-list"></ul>
-              <p id="starter-pack-empty" class="starter-pack-empty">Attributed follows will appear after the next completed social run.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="dashboard-section social-section" aria-labelledby="repost-heading">
-        <div class="section-inner">
-          <div class="section-heading">
-            <div><p class="eyebrow">Sharing other creators</p><h2 id="repost-heading">Reposts and their authors</h2></div>
-            <div class="range-control" role="group" aria-label="Repost creation period">
-              <button type="button" data-repost-range="7" aria-pressed="false">7 days</button>
-              <button type="button" class="active" data-repost-range="30" aria-pressed="true">30 days</button>
-              <button type="button" data-repost-range="all" aria-pressed="false">All retained</button>
-            </div>
-          </div>
-          <p id="repost-coverage" class="growth-explanation" aria-live="polite">Collecting repost inventory</p>
-          <div class="growth-summary">
-            <div class="growth-stat"><span>Retained reposts</span><strong id="repost-total">--</strong></div>
-            <div class="growth-stat"><span>Distinct authors</span><strong id="repost-authors">--</strong></div>
-            <div class="growth-stat"><span>Image posts</span><strong id="repost-images">--</strong></div>
-            <div class="growth-stat"><span>Replies reposted</span><strong id="repost-replies">--</strong></div>
-          </div>
-          <p id="repost-format-note" class="growth-explanation"></p>
-          <p class="growth-explanation">Rolling periods end at the inventory scan and use TJB's repost creation time. Rankings and daily counts include only reposts still retained at that scan, not all reposts ever made. Removed history and manual/automated provenance cannot be reconstructed. Original-post engagement is not attributed to TJB.</p>
-          <p id="repost-outcomes" class="growth-explanation"></p>
-          <div class="social-layout repost-layout">
-            <article class="social-block">
-              <h3>Most-reposted authors</h3>
-              <div class="table-scroll repost-author-scroll">
-                <table id="repost-author-table">
-                  <thead><tr><th>Author</th><th>Reposts</th><th>Share of selected reposts</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
-              <p id="repost-empty" class="growth-explanation">No retained reposts observed for this period, or inventory has not yet been collected.</p>
-            </article>
-            <article class="social-block">
-              <h3>Retained reposts by creation date</h3>
-              <div id="repost-chart-frame" class="chart-frame chart-frame-short audience-chart-frame">
-                <canvas id="repost-chart" aria-label="Retained repost counts by UTC creation date"></canvas>
-                <p id="repost-chart-empty" class="growth-explanation">No daily repost counts available for this period.</p>
-              </div>
-              <details><summary>View daily repost counts</summary>
-                <div class="table-scroll"><table id="repost-daily-table"><thead><tr><th>UTC date</th><th>Retained reposts</th></tr></thead><tbody></tbody></table></div>
-              </details>
-            </article>
-          </div>
-          <p class="growth-explanation"><a href="https://github.com/chris-gillatt/thejokebot/issues/new?template=repost_report.yml" target="_blank" rel="noreferrer">Report an unsuitable repost</a> for maintainer review. Reports are public; do not include private information.</p>
+            <p id="starter-pack-empty" class="data-note"></p>
+            <div class="chart-frame" id="pack-chart-frame" hidden><canvas id="pack-chart" aria-label="Cumulative follows via selected starter packs"></canvas></div>
+            <div class="table-scroll"><table id="pack-table"><thead><tr><th>Starter pack</th><th>Follows in period</th><th>Recorded follows</th><th>Membership seen</th></tr></thead><tbody></tbody></table></div>
+            <details><summary>View follow dates</summary><div class="table-scroll"><table id="pack-dates"><thead><tr><th>UTC date</th><th>Starter pack</th><th>Follows</th></tr></thead><tbody></tbody></table></div></details>
+          </article>
         </div>
       </section>
 
       <section class="dashboard-section" aria-labelledby="performance-heading">
         <div class="section-inner">
           <div class="section-heading">
-            <div><p class="eyebrow">Comparable-age response</p><h2 id="performance-heading">How jokes perform at the same age</h2></div>
-            <div class="range-control" role="group" aria-label="Joke observation age">
-              <button type="button" data-performance-age="24" aria-pressed="true" class="active">24–30 hours</button>
-              <button type="button" data-performance-age="168" aria-pressed="false">168–174 hours</button>
+            <h2 id="performance-heading">Top jokes in their first 30 days</h2>
+            <div class="range-control" role="group" aria-label="Joke publication date range">
+              <button type="button" data-performance-range="30" aria-pressed="false">Past 30 days</button>
+              <button type="button" data-performance-range="90" class="active" aria-pressed="true">Past 90 days</button>
+              <button type="button" data-performance-range="all" aria-pressed="false">All</button>
             </div>
           </div>
-          <p id="performance-coverage" class="growth-explanation" aria-live="polite">Collecting comparable-age history</p>
-          <p class="growth-explanation">The six-hour collector keeps the first visible count at or after 24 or 168 hours, strictly before 30 or 174 hours. Missed windows stay missing; later totals never replace them. Measures are independent of the historical date controls and cumulative totals below. Deleted or hidden jokes keep their earlier observed aggregate contribution but are omitted from current top-joke links.</p>
-          <div id="performance-content" hidden>
-            <p id="performance-period" class="growth-explanation"></p>
-            <div class="growth-summary">
-              <div class="growth-stat"><span>Observed / eligible checkpoints</span><strong id="performance-samples">--</strong><small id="performance-sample-note"></small></div>
-              <div class="growth-stat"><span>Mean interactions per joke</span><strong id="performance-mean">--</strong><small id="performance-mean-change"></small></div>
-              <div class="growth-stat"><span>Median interactions per joke</span><strong id="performance-median">--</strong><small id="performance-median-change"></small></div>
-              <div class="growth-stat"><span>Zero-interaction share</span><strong id="performance-zero">--</strong><small id="performance-zero-change"></small></div>
-            </div>
-            <p id="performance-empty" class="growth-explanation"></p>
-            <p id="performance-breakdown" class="growth-explanation"></p>
-            <article class="chart-block">
-              <div class="chart-title"><h3>Response by publishing month</h3><span>Observed samples from fully mature publishing days; gaps are not zeroes</span></div>
-              <div class="chart-frame"><canvas id="performance-chart"></canvas></div>
-            </article>
-            <h3>Provider and publishing-hour comparisons</h3>
-            <p id="performance-comparison-note" class="growth-explanation"></p>
-            <div class="table-scroll"><table id="performance-comparison-table">
-              <thead><tr><th>Group</th><th>Sample</th><th>Mean</th><th>Median</th><th>Zero interactions</th></tr></thead>
-              <tbody></tbody>
-            </table></div>
-            <h3>Stand-outs at this age</h3>
-            <p class="growth-explanation">Ranked only within the recent mature publishing cohort. Counts are frozen checkpoint observations, not live embed totals.</p>
-            <div id="performance-posts" class="post-grid"></div>
-            <p id="performance-posts-empty" class="top-posts-empty">No visible jokes with an observed checkpoint in this mature cohort yet.</p>
-          </div>
+          <p class="data-note">Scores freeze at the last reading near day 30. Recent jokes are still counting.</p>
+          <p id="performance-posts-empty" class="top-posts-empty" role="status">First-month scores will appear as jokes are measured.</p>
+          <ol id="performance-chart" class="performance-bars" aria-label="First-month joke interactions"></ol>
+          <div id="performance-posts" class="post-grid"></div>
         </div>
       </section>
 
@@ -439,6 +234,31 @@
           </div>
           <div id="top-posts" class="post-grid" aria-live="polite"></div>
           <p id="top-posts-empty" class="top-posts-empty" hidden>No joke posts observed in this period.</p>
+        </div>
+      </section>
+
+      <section class="dashboard-section social-section" aria-labelledby="repost-heading">
+        <div class="section-inner">
+          <div class="section-heading">
+            <h2 id="repost-heading">Reposts</h2>
+            <div class="range-control" role="group" aria-label="Repost creation period">
+              <button type="button" data-repost-range="7" aria-pressed="false">7 days</button>
+              <button type="button" class="active" data-repost-range="30" aria-pressed="true">30 days</button>
+              <button type="button" data-repost-range="all" aria-pressed="false">All</button>
+            </div>
+          </div>
+          <p id="repost-coverage" aria-live="polite"></p>
+          <h3>Most-reposted authors</h3>
+          <p class="data-note">Includes manual and reviewed reposts still on TJB’s account.</p>
+          <div class="table-scroll repost-author-scroll">
+            <table id="repost-author-table"><thead><tr><th>Author</th><th>Reposts</th></tr></thead><tbody></tbody></table>
+          </div>
+          <details id="repost-review-details" hidden>
+            <summary>Repost finder review outcomes</summary>
+            <p class="data-note">Recorded decisions across all dates.</p>
+            <div class="table-scroll"><table id="repost-review-table"><thead><tr><th>Author</th><th>Reviewed</th><th>Approved</th><th>Later removed</th></tr></thead><tbody></tbody></table></div>
+          </details>
+          <p class="data-note"><a href="https://github.com/chris-gillatt/thejokebot/issues/new?template=repost_report.yml" target="_blank" rel="noreferrer">Report an unsuitable repost</a>. Reports are public.</p>
         </div>
       </section>
 

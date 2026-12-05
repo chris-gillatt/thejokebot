@@ -6,7 +6,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from thejokebot.commands import (
-    dashboard_metrics,
     dashboard_reposts,
     dashboard_workflows,
 )
@@ -101,10 +100,12 @@ class DashboardUiTests(unittest.TestCase):
 
     def test_range_controls_have_one_pressed_button_each(self):
         for attribute, count in (
-            ("data-range", 6),
+            ("data-audience-range", 5),
+            ("data-following-range", 5),
+            ("data-pack-range", 4),
             ("data-operations-range", 6),
             ("data-top-range", 3),
-            ("data-performance-age", 2),
+            ("data-performance-range", 3),
             ("data-repost-range", 3),
         ):
             buttons = [node for node in self.nodes if attribute in node.attributes]
@@ -235,167 +236,16 @@ class DashboardUiTests(unittest.TestCase):
             ],
         )
 
-    def test_audience_growth_unifies_sources_and_removes_generic_privacy_copy(self):
-        text = " ".join(node.text.strip() for node in self.nodes if node.text.strip())
-
-        self.assertIn("Audience growth", text)
-        self.assertNotIn("Discovery activity", text)
-        self.assertNotIn("Account and targeting details are not retained", text)
-        for source_id in ("followback", "interaction", "discovery"):
-            self.assertIn(f"growth-{source_id}-success", self.by_id)
-            self.assertIn(f"growth-{source_id}-30", self.by_id)
-            self.assertIn(f"growth-{source_id}-90", self.by_id)
-        self.assertEqual(self.by_id["growth-cohort-table"].tag, "table")
-
-    def test_growth_labels_separate_follow_completion_from_relationship_outcomes(self):
-        source = self.by_id["growth-followback-success"].parent
-        self.assertIn(
-            "Follow completion", " ".join(node.text for node in source.children)
-        )
-        self.assertIn("response-window-duration", self.by_id)
-        self.assertNotIn("30-day protection", DASHBOARD_HTML.read_text())
-        self.assertIn("Existing followers", DASHBOARD_HTML.read_text())
-
-    def test_collected_growth_shows_follow_counts_and_observed_cohort_samples(self):
-        now = datetime(2026, 10, 27, 12, tzinfo=timezone.utc)
-        social = {
-            "completed_runs": 1,
-            "follow_back_candidates": 8,
-            "follow_back_added": 6,
-            "interaction_candidates": 12,
-            "interaction_eligible": 5,
-            "interaction_added": 3,
-            "runs": [{"created_at": now.isoformat()}],
-        }
-        growth = dashboard_metrics._audience_growth_metrics(
-            {},
-            [],
-            {"selected": 20, "followed": 10},
-            social,
-            now,
-        )
-        growth["cohorts"]["periods"] = [
-            {
-                "month": "2026-09",
-                "source": "discovery",
-                "acquired": 20,
-                "checkpoints": {
-                    "30": {
-                        "observed": 10,
-                        "still_following": 4,
-                        "rate": 40,
-                        "pending_due": 2,
-                    },
-                    "90": {
-                        "observed": 0,
-                        "still_following": 0,
-                        "rate": None,
-                        "pending_due": 1,
-                    },
-                },
-            }
-        ]
-        rendered = self._render_growth(growth, social=social, days=90)
-
-        self.assertEqual(rendered["growth-followback-success"], "6/8 (75%)")
-        self.assertEqual(
-            rendered["growth-interaction-context"],
-            "12 candidates; 5 eligible accounts",
-        )
-        self.assertEqual(
-            rendered["growth-discovery-30"],
-            "4/10 observed (40%) · 2 due",
-        )
-        self.assertEqual(rendered["growth-discovery-90"], "Not yet observed · 1 due")
-        self.assertEqual(
-            rendered["growth-reciprocity-note"], "4/10 observed accounts following us"
-        )
-        self.assertEqual(rendered["response-window-duration"], "90-day protection")
-
-    def test_growth_unavailable_and_zero_denominators_are_not_success(self):
-        growth = dashboard_metrics._audience_growth_metrics(
-            {}, [], {}, {}, datetime(2026, 10, 27, tzinfo=timezone.utc)
-        )
-        for days in (None, 30):
-            with self.subTest(days=days):
-                rendered = self._render_growth(growth, days=days)
-                self.assertEqual(rendered["growth-followback-success"], "--")
-                self.assertEqual(rendered["growth-discovery-30"], "Not yet observed")
-                self.assertEqual(
-                    rendered["response-window-duration"],
-                    "Duration unavailable" if days is None else "30-day protection",
-                )
-
-    def test_growth_keeps_legacy_telemetry_and_zero_cohort_outcomes_readable(self):
-        growth = dashboard_metrics._audience_growth_metrics(
-            {},
-            [],
-            {},
-            {"interaction_eligible": 3, "interaction_added": 0},
-            datetime(2026, 10, 27, tzinfo=timezone.utc),
-        )
-        growth["cohorts"]["periods"] = [
-            {
-                "month": "2026-09",
-                "source": "interaction",
-                "acquired": 3,
-                "checkpoints": {
-                    "30": {"observed": 3, "still_following": 0, "rate": 0},
-                },
-            }
-        ]
-        rendered = self._render_growth(growth, social={"completed_runs": 1})
-        self.assertEqual(rendered["growth-interaction-context"], "3 eligible accounts")
-        self.assertEqual(rendered["growth-interaction-success"], "0/3 (0%)")
-        self.assertEqual(rendered["growth-interaction-30"], "0/3 observed (0%)")
-        self.assertEqual(rendered["growth-interaction-90"], "Not yet observed")
-        self.assertNotIn("NaN", json.dumps(rendered))
-
-    @staticmethod
-    def _render_growth(growth, *, social=None, days=None):
-        javascript = DASHBOARD_JS.read_text()
-        growth_functions = javascript[
-            javascript.index("function checkpointSummary(") : javascript.index(
-                "function renderStarterPackAttribution("
-            )
-        ]
-        maintenance = javascript[
-            javascript.index("function renderNetworkMaintenance(") : javascript.index(
-                "function renderSocialActivity("
-            )
-        ]
-        result = subprocess.run(
-            [
-                "node",
-                "-e",
-                'const fs = require("node:fs");'
-                'const metrics = JSON.parse(fs.readFileSync(0, "utf8"));'
-                'const numberFormat = new Intl.NumberFormat("en-GB");'
-                'const percentageFormat = new Intl.NumberFormat("en-GB", {maximumFractionDigits:1});'
-                'const dateFormat = new Intl.DateTimeFormat("en-GB");'
-                "const values = {};"
-                "const setText = (id, value) => { values[id] = value; };"
-                "const metricText = value => value == null ? '--' : numberFormat.format(value);"
-                "const signedNumber = value => String(value);"
-                "const renderTable = () => {};"
-                "const document = {getElementById: () => ({})};"
-                + growth_functions
-                + maintenance
-                + "renderAudienceGrowth();renderNetworkMaintenance(metrics.network_maintenance);"
-                + "console.log(JSON.stringify(values));",
-            ],
-            input=json.dumps(
-                {
-                    "audience_growth": growth,
-                    "social_activity": social or {},
-                    "network_maintenance": {"response_window": {"days": days}},
-                }
-            ),
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        return json.loads(result.stdout)
+    def test_audience_has_separate_totals_and_follow_order(self):
+        for field in ("audience", "following"):
+            self.assertIn(f"{field}-chart", self.by_id)
+            self.assertIn(f"{field}-history-custom", self.by_id)
+        table = self.by_id["incoming-table"]
+        labels = [node.text for node in table.descendants() if node.tag == "th"]
+        self.assertIn("Followed TJB first", labels)
+        self.assertIn("Followed TJB back", labels)
+        self.assertIn("TJB followed back", labels)
+        self.assertIn("Via starter packs", labels)
 
     def test_repost_rankings_change_with_period_and_keep_safe_profile_links(self):
         now = datetime(2026, 11, 14, tzinfo=timezone.utc)
@@ -430,11 +280,50 @@ class DashboardUiTests(unittest.TestCase):
         )
         recent = self._render_reposts(data, "7")
         month = self._render_reposts(data, "30")
-        self.assertEqual(recent["values"]["repost-total"], "2")
-        self.assertEqual(month["values"]["repost-total"], "3")
-        self.assertEqual(recent["rows"][0], ["@author.test", "2", "100%"])
-        self.assertEqual(month["rows"][0], ["@author.test", "2", "66.7%"])
+        self.assertEqual(recent["values"]["repost-coverage"], "2 reposts from 1 author")
+        self.assertEqual(month["values"]["repost-coverage"], "3 reposts from 2 authors")
+        self.assertEqual(recent["rows"][0], ["@author.test", "2"])
+        self.assertEqual(month["rows"][0], ["@author.test", "2"])
         self.assertEqual(month["links"][0], "https://bsky.app/profile/author.test")
+
+    def test_repost_review_outcomes_are_independent_of_inventory(self):
+        now = datetime(2026, 11, 14, tzinfo=timezone.utc)
+        post = {"author_did": "did:plc:author", "handle": "author.test", "uri": "one"}
+        data = dashboard_reposts.collect(
+            {
+                "repost_reviews": {
+                    "candidates": {
+                        "approved": {
+                            "action": "repost",
+                            "post": post,
+                            "status": "published",
+                            "approved_at": now.isoformat(),
+                        },
+                        "declined": {
+                            "action": "repost",
+                            "post": {**post, "uri": "two"},
+                            "status": "rejected",
+                        },
+                        "pending": {
+                            "action": "repost",
+                            "post": {**post, "uri": "three"},
+                            "status": "proposed",
+                        },
+                        "remove": {
+                            "action": "remove",
+                            "post": post,
+                            "status": "removed",
+                            "removed_at": now.isoformat(),
+                        },
+                    }
+                }
+            },
+            now,
+        )
+        assert data["windows"] == {}
+        assert data["author_reviews"] == [
+            {"handle": "author.test", "reviewed": 2, "approved": 1, "removed": 1}
+        ]
 
     def test_repost_missing_inventory_differs_from_confirmed_empty_inventory(self):
         now = datetime(2026, 11, 14, tzinfo=timezone.utc)
@@ -450,9 +339,8 @@ class DashboardUiTests(unittest.TestCase):
             ),
             "30",
         )
-        self.assertEqual(missing["values"]["repost-total"], "--")
-        self.assertTrue(missing["chartHidden"])
-        self.assertEqual(empty["values"]["repost-total"], "0")
+        self.assertIn("awaiting", missing["values"]["repost-coverage"])
+        self.assertEqual(empty["values"]["repost-coverage"], "0 reposts from 0 authors")
         self.assertNotIn("NaN", json.dumps(empty))
 
     def test_repost_unknown_subject_keeps_count_without_inventing_author_or_format(
@@ -480,18 +368,17 @@ class DashboardUiTests(unittest.TestCase):
             now,
         )
         rendered = self._render_reposts(data, "30")
-        self.assertEqual(rendered["values"]["repost-total"], "1")
+        self.assertEqual(
+            rendered["values"]["repost-coverage"], "1 repost from 1 author"
+        )
         self.assertEqual(rendered["rows"][0][0], "Unavailable author")
         self.assertIsNone(rendered["links"][0])
-        self.assertIn(
-            "1 with unknown reply status", rendered["values"]["repost-format-note"]
-        )
 
     @staticmethod
     def _render_reposts(data, period):
         javascript = DASHBOARD_JS.read_text()
         renderer = javascript[
-            javascript.index("function renderReposts(") : javascript.index(
+            javascript.index("function linkedCell(") : javascript.index(
                 "function renderTable("
             )
         ]
@@ -511,11 +398,11 @@ class DashboardUiTests(unittest.TestCase):
                 "const document={getElementById:node,querySelector:node,createElement:()=>new Element()};"
                 "const setText=(id,value)=>{values[id]=value;};"
                 "const metricText=value=>value==null?'--':numberFormat.format(value);"
-                "const renderTable=()=>{};const baseOptions=()=>({scales:{y:{}}});const replaceChart=()=>{};"
+                "const appendCell=(row,text)=>{const cell=new Element();cell.textContent=text;row.append(cell);};"
                 + renderer
                 + "renderReposts();const rows=node('#repost-author-table tbody').children;"
                 "console.log(JSON.stringify({values,rows:rows.map(row=>row.children.map(cell=>cell.textContent??cell.children[0]?.textContent)),"
-                "links:rows.map(row=>row.children[0].children[0]?.href),chartHidden:node('repost-chart').hidden}));",
+                "links:rows.map(row=>row.children[0].children[0]?.href)}));",
             ],
             input=json.dumps({"data": data, "period": period}),
             capture_output=True,
@@ -524,25 +411,10 @@ class DashboardUiTests(unittest.TestCase):
         )
         return json.loads(result.stdout)
 
-    def test_starter_pack_introductions_show_separate_windows(self):
-        self.assertIn("starter-pack-total-7", self.by_id)
-        self.assertIn("starter-pack-total-30", self.by_id)
-        self.assertEqual(
-            self.by_id["starter-pack-total-7"].parent.attributes,
-            {},
-        )
-
-    def test_audience_growth_has_responsive_source_layout(self):
-        stylesheet = DASHBOARD_CSS.read_text()
-
-        self.assertIn(
-            ".growth-source-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));",
-            stylesheet,
-        )
-        self.assertIn(
-            ".growth-source-grid {\n    grid-template-columns: 1fr;\n  }",
-            stylesheet,
-        )
+    def test_starter_packs_have_a_persistent_list_and_date_view(self):
+        self.assertEqual(self.by_id["pack-table"].tag, "table")
+        self.assertEqual(self.by_id["pack-dates"].tag, "table")
+        self.assertEqual(self.by_id["pack-chart"].tag, "canvas")
 
     def test_latest_and_top_jokes_share_the_bluesky_embed_renderer(self):
         javascript = DASHBOARD_JS.read_text()

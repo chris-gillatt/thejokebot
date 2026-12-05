@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -460,10 +461,18 @@ def _history_daily(partitions: dict[str, dict], now: datetime) -> dict:
     cutoff = (now - timedelta(days=WORKFLOW_WINDOW_DAYS)).date()
     final_observations = {}
     activity_by_date = {}
+    followbacks: Counter = Counter()
     for partition in partitions.values():
         _merge_history_daily_partition(
             partition, cutoff, final_observations, activity_by_date
         )
+        for run in partition["activity_runs"]:
+            if (
+                run.get("workflow") == "bluesky_follows_and_likes"
+                and run.get("conclusion") == "success"
+                and run.get("social_summary_observed")
+            ):
+                followbacks[run["created_at"][:10]] += run.get("follow_back_added", 0)
     snapshots = [
         {**observation, "source": "bluesky_daily"}
         for _, observation in sorted(final_observations.items())
@@ -472,6 +481,7 @@ def _history_daily(partitions: dict[str, dict], now: datetime) -> dict:
         "schema_version": HISTORY_SCHEMA_VERSION,
         "generated_at": now.isoformat(),
         "snapshots": snapshots,
+        "followbacks": dict(sorted(followbacks.items())),
         "daily_activity": [
             activity for _, activity in sorted(activity_by_date.items())
         ],
