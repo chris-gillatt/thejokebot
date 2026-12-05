@@ -29,7 +29,7 @@
       defer
     ></script>
     <script src="history.js?v=4" defer></script>
-    <script src="app.js?v=25" defer></script>
+    <script src="app.js?v=26" defer></script>
   </head>
   <body>
     <noscript>
@@ -239,16 +239,24 @@
 
       <section class="dashboard-section social-section" aria-labelledby="repost-heading">
         <div class="section-inner">
-          <div class="section-heading">
-            <h2 id="repost-heading">Reposts</h2>
-            <div class="range-control" role="group" aria-label="Repost creation period">
-              <button type="button" data-repost-range="7" aria-pressed="false">7 days</button>
-              <button type="button" class="active" data-repost-range="30" aria-pressed="true">30 days</button>
-              <button type="button" data-repost-range="all" aria-pressed="false">All</button>
+          <div class="section-heading"><h2 id="repost-heading">Reposts</h2></div>
+          <div class="chart-grid">
+            <div>
+              <h3>Reposts by TJB</h3>
+              <p><strong id="repost-coverage" aria-live="polite">—</strong></p>
+              <div class="range-control" role="group" aria-label="Date range for reposts by TJB">
+                <button type="button" data-repost-range="7" aria-pressed="false">7 days</button>
+                <button type="button" class="active" data-repost-range="30" aria-pressed="true">30 days</button>
+                <button type="button" data-repost-range="all" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div>
+              <h3>Reposts of TJB’s posts</h3>
+              <p><strong id="reposts-received">—</strong></p>
+              <p class="data-note">Total across visible original posts.</p>
             </div>
           </div>
-          <p id="repost-coverage" aria-live="polite"></p>
-          <h3>Most-reposted authors</h3>
+          <h3 class="stats-detail">Most-reposted authors</h3>
           <p class="data-note">Includes manual and reviewed reposts still on TJB’s account.</p>
           <div class="table-scroll repost-author-scroll">
             <table id="repost-author-table"><thead><tr><th>Author</th><th>Reposts</th></tr></thead><tbody></tbody></table>

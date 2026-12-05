@@ -167,19 +167,36 @@ class DashboardCollectorTests(unittest.TestCase):
             },
             "candidates": {},
         }
+        own_repost = {
+            "author_did": self.profile["did"],
+            "handle": self.profile["handle"],
+            "created_at": "2026-11-13T00:00:00Z",
+            "kind": "text",
+            "is_reply": False,
+        }
+        self.state["repost_reviews"]["inventory"]["entries"].extend(
+            {**own_repost, "post_uri": uri} for uri in (self.latest_uri, self.first_uri)
+        )
         metrics = dashboard.collect_metrics(
             "thejokebot.bsky.social",
             self.state,
             now=now,
             fetch_profile_call=lambda *_: self.profile,
             fetch_post_call=lambda *_: self.latest_post,
-            fetch_original_posts_call=lambda *_: [self.latest_post],
+            fetch_original_posts_call=lambda *_: [
+                {**self.latest_post, "repostCount": 5},
+                _post(self.first_uri, repostCount=0),
+                _post("at://did:bot/app.bsky.feed.post/announcement", repostCount=2),
+            ],
         )
         published = dashboard_history._compact_metrics(metrics, now)["reposts"]
-        self.assertEqual(
-            published["windows"]["all"]["authors"][0]["handle"], "creator.test"
+        self.assertIn(
+            "creator.test",
+            [author["handle"] for author in published["windows"]["all"]["authors"]],
         )
         self.assertEqual(published["windows"]["all"]["image"], 1)
+        self.assertEqual(metrics["current"]["engagement"]["reposts"], 5)
+        self.assertEqual(published["received"], 6)
         self.assertNotIn("did:plc:creator", json.dumps(published))
 
     def test_bluesky_fetchers_reject_malformed_payloads(self):

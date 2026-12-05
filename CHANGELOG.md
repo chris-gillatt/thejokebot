@@ -7,6 +7,7 @@
 - Keep a chronological history of starter-pack referrals and rank jokes by
   engagement sampled within their first 30 days.
 - Simplify repost rankings and show finder review outcomes alongside them.
+- Show how often others have reposted TJB’s visible original posts.
 
 ## 2.5.2 - 2026-12-02
 

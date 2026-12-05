@@ -6,6 +6,20 @@ from datetime import datetime, timedelta
 from thejokebot.repost_reviews import UNCERTAIN_STATUSES, timestamp, utc_now
 
 
+def received_count(state: dict, actor_did: str, original_posts: list[dict]) -> int:
+    """Count reposts of original posts, excluding recorded self-reposts."""
+    inventory = state.get("repost_reviews", {}).get("inventory") or {}
+    own_reposts = {
+        entry["post_uri"]
+        for entry in inventory.get("entries", [])
+        if entry["author_did"] == actor_did
+    }
+    return sum(
+        max(0, int(post.get("repostCount") or 0) - (post["uri"] in own_reposts))
+        for post in original_posts
+    )
+
+
 def _window(entries: list[dict], now: datetime, days: int | None) -> dict:
     selected = [
         entry

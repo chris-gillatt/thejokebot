@@ -714,6 +714,7 @@ function renderPackChart(packs, activeDays, cutoff, stop) {
 function renderReposts() {
   const reposts = metrics.reposts || {};
   const summary = reposts.windows?.[selectedRepostRange];
+  setText("reposts-received", metricText(reposts.received));
   setText("repost-coverage", summary
     ? `${metricText(summary.total)} repost${summary.total === 1 ? "" : "s"} from ${metricText(summary.distinct_authors)} author${summary.distinct_authors === 1 ? "" : "s"}`
     : "Repost totals are awaiting a complete inventory.");

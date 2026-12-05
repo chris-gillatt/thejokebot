@@ -1162,7 +1162,12 @@ def collect_metrics(
         ),
         "starter_pack_attribution": _starter_pack_attribution_metrics(state, now),
         "incoming_follows": state.get("follow_tracking", {}).get("incoming_follows"),
-        "reposts": dashboard_reposts.collect(state, now),
+        "reposts": {
+            **dashboard_reposts.collect(state, now),
+            "received": dashboard_reposts.received_count(
+                state, profile["did"], original_posts
+            ),
+        },
         "moderation_activity": _moderation_metrics(workflow_activity),
         "report_resolution": _report_resolution_metrics(state, now),
         "engagement_momentum": _engagement_momentum(snapshots, now),

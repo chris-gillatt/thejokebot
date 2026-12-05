@@ -278,8 +278,11 @@ class DashboardUiTests(unittest.TestCase):
             },
             now,
         )
+        data["received"] = 517
         recent = self._render_reposts(data, "7")
         month = self._render_reposts(data, "30")
+        self.assertEqual(recent["values"]["reposts-received"], "517")
+        self.assertEqual(month["values"]["reposts-received"], "517")
         self.assertEqual(recent["values"]["repost-coverage"], "2 reposts from 1 author")
         self.assertEqual(month["values"]["repost-coverage"], "3 reposts from 2 authors")
         self.assertEqual(recent["rows"][0], ["@author.test", "2"])
