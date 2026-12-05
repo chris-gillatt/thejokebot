@@ -4,8 +4,8 @@
 
 - Give followers and following independent date controls, and show incoming
   follow order alongside historical follow-back activity.
-- Keep dated starter-pack referrals and rank jokes by engagement sampled
-  within their first 30 days.
+- Keep a chronological history of starter-pack referrals and rank jokes by
+  engagement sampled within their first 30 days.
 - Simplify repost rankings and show finder review outcomes alongside them.
 
 ## 2.5.2 - 2026-12-02

@@ -628,7 +628,8 @@ function renderStarterPacks() {
   const packs = attribution.history || [];
   const end = Date.parse(metrics.generated_at.slice(0, 10));
   const days = selectedPackRange === "all" ? null : Number(selectedPackRange);
-  const earliest = packs.flatMap((pack) => Object.keys(pack.daily)).sort()[0];
+  const earliest = packs.flatMap((pack) => Object.keys(pack.daily))
+    .sort((left, right) => left.localeCompare(right))[0];
   const date = (time) => new Date(time).toISOString().slice(0, 10);
   const cutoff = days === null ? earliest : date(end - (days - 1) * 86400000);
   const stop = date(end);
@@ -673,7 +674,9 @@ function renderPackChart(packs, activeDays, cutoff, stop) {
   const frame = document.getElementById("pack-chart-frame");
   frame.hidden = !selected.length || !cutoff;
   if (frame.hidden) return;
-  const labels = [...new Set([cutoff, stop, ...selected.flatMap((pack) => activeDays(pack).map(([day]) => day))])].sort();
+  const observations = selected.flatMap((pack) => activeDays(pack).map(([day]) => day));
+  const labels = [...new Set([cutoff, stop, ...observations])]
+    .sort((left, right) => left.localeCompare(right));
   const options = baseOptions();
   options.scales.y.beginAtZero = true;
   options.scales.y.ticks = { precision: 0 };
