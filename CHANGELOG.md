@@ -8,6 +8,7 @@
   engagement sampled within their first 30 days.
 - Simplify repost rankings and show finder review outcomes alongside them.
 - Show how often others have reposted TJB’s visible original posts.
+- Refresh dashboard data on load so cached snapshots do not hide new statistics.
 
 ## 2.5.2 - 2026-12-02
 

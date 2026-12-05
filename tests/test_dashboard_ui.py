@@ -343,6 +343,9 @@ class DashboardUiTests(unittest.TestCase):
             "30",
         )
         self.assertIn("awaiting", missing["values"]["repost-coverage"])
+        self.assertEqual(
+            missing["values"]["reposts-received"], "Waiting for updated data"
+        )
         self.assertEqual(empty["values"]["repost-coverage"], "0 reposts from 0 authors")
         self.assertNotIn("NaN", json.dumps(empty))
 

@@ -1,4 +1,5 @@
-const DATA_URL = "data/metrics.json";
+// Change the version when the page starts reading new fields from the snapshot.
+const DATA_URL = "data/metrics.json?v=2";
 const EMBED_SCRIPT_URL = "https://embed.bsky.app/static/embed.js";
 const AVATAR_ORIGIN = "https://cdn.bsky.app";
 const colours = ["#087fdb", "#df6255", "#138a78", "#e9aa31", "#08a9cf"];
@@ -714,7 +715,7 @@ function renderPackChart(packs, activeDays, cutoff, stop) {
 function renderReposts() {
   const reposts = metrics.reposts || {};
   const summary = reposts.windows?.[selectedRepostRange];
-  setText("reposts-received", metricText(reposts.received));
+  setText("reposts-received", reposts.received == null ? "Waiting for updated data" : metricText(reposts.received));
   setText("repost-coverage", summary
     ? `${metricText(summary.total)} repost${summary.total === 1 ? "" : "s"} from ${metricText(summary.distinct_authors)} author${summary.distinct_authors === 1 ? "" : "s"}`
     : "Repost totals are awaiting a complete inventory.");
@@ -1366,7 +1367,7 @@ function selectHistoricalPeriod(viewName, selection) {
 async function initialise() {
   bindDashboardViews();
   try {
-    const response = await fetch(DATA_URL);
+    const response = await fetch(DATA_URL, { cache: "no-cache" });
     if (!response.ok) throw new Error(`Metrics request failed: ${response.status}`);
     metrics = await response.json();
     renderProfile();
