@@ -1,6 +1,6 @@
 {
   "schema_version": 11,
-  "generated_at": "2026-12-05T09:29:53.195494+00:00",
+  "generated_at": "2026-12-05T09:34:12.848868+00:00",
   "account": {
     "handle": "thejokebot.bsky.social",
     "display_name": "The Joke Bot",
@@ -5228,7 +5228,7 @@
     },
     {
       "period_start": "2026-12-05T06:00:00+00:00",
-      "collected_at": "2026-12-05T09:29:53.195494+00:00",
+      "collected_at": "2026-12-05T09:34:12.848868+00:00",
       "followers": 7445,
       "following": 11637,
       "profile_posts": 2981,
@@ -25059,25 +25059,25 @@
   },
   "automation": {
     "window_days": 30,
-    "collected_at": "2026-12-05T09:29:53.195494+00:00",
-    "runs": 550,
-    "successful": 527,
-    "failed": 16,
+    "collected_at": "2026-12-05T09:34:12.848868+00:00",
+    "runs": 555,
+    "successful": 531,
+    "failed": 17,
     "cancelled": 0,
-    "success_rate": 97.1,
+    "success_rate": 96.9,
     "workflows": [
       {
         "name": "bluesky_dashboard",
-        "runs": 58,
-        "successful": 57,
+        "runs": 59,
+        "successful": 58,
         "failed": 0,
         "cancelled": 0,
-        "last_run_at": "2026-12-05T09:29:17Z",
+        "last_run_at": "2026-12-05T09:33:49Z",
         "last_status": "in_progress",
         "last_conclusion": null,
-        "last_success_at": "2026-12-05T06:39:40Z",
+        "last_success_at": "2026-12-05T09:30:41Z",
         "latest_duration_seconds": null,
-        "median_duration_seconds": 90,
+        "median_duration_seconds": 89,
         "expected_interval_hours": 6.0,
         "consecutive_failures": 0
       },
@@ -25203,14 +25203,14 @@
       },
       {
         "name": "codeql",
-        "runs": 22,
-        "successful": 21,
+        "runs": 23,
+        "successful": 22,
         "failed": 0,
         "cancelled": 0,
-        "last_run_at": "2026-12-05T09:29:17Z",
+        "last_run_at": "2026-12-05T09:33:48Z",
         "last_status": "in_progress",
         "last_conclusion": null,
-        "last_success_at": "2026-12-02T13:57:06Z",
+        "last_success_at": "2026-12-05T09:30:17Z",
         "latest_duration_seconds": null,
         "median_duration_seconds": 83,
         "expected_interval_hours": null,
@@ -25248,45 +25248,45 @@
       },
       {
         "name": "python_tests",
-        "runs": 20,
+        "runs": 21,
         "successful": 18,
-        "failed": 1,
+        "failed": 2,
         "cancelled": 0,
-        "last_run_at": "2026-12-05T09:29:17Z",
+        "last_run_at": "2026-12-05T09:33:48Z",
         "last_status": "in_progress",
         "last_conclusion": null,
         "last_success_at": "2026-12-02T13:58:10Z",
         "latest_duration_seconds": null,
         "median_duration_seconds": 136,
         "expected_interval_hours": null,
-        "consecutive_failures": 0
+        "consecutive_failures": 1
       },
       {
         "name": "ruff_quality",
-        "runs": 20,
-        "successful": 20,
+        "runs": 21,
+        "successful": 21,
         "failed": 0,
         "cancelled": 0,
-        "last_run_at": "2026-12-05T09:29:17Z",
+        "last_run_at": "2026-12-05T09:33:51Z",
         "last_status": "completed",
         "last_conclusion": "success",
-        "last_success_at": "2026-12-05T09:29:43Z",
-        "latest_duration_seconds": 26,
+        "last_success_at": "2026-12-05T09:34:12Z",
+        "latest_duration_seconds": 21,
         "median_duration_seconds": 24,
         "expected_interval_hours": null,
         "consecutive_failures": 0
       },
       {
         "name": "validate_runtime_config",
-        "runs": 20,
-        "successful": 20,
+        "runs": 21,
+        "successful": 21,
         "failed": 0,
         "cancelled": 0,
-        "last_run_at": "2026-12-05T09:29:17Z",
+        "last_run_at": "2026-12-05T09:33:48Z",
         "last_status": "completed",
         "last_conclusion": "success",
-        "last_success_at": "2026-12-05T09:29:38Z",
-        "latest_duration_seconds": 21,
+        "last_success_at": "2026-12-05T09:34:08Z",
+        "latest_duration_seconds": 20,
         "median_duration_seconds": 21,
         "expected_interval_hours": null,
         "consecutive_failures": 0
@@ -25303,6 +25303,51 @@
   "operations": {
     "workflow_runs": [
       {
+        "id": 47504890953,
+        "attempt": 1,
+        "workflow": "ruff_quality",
+        "created_at": "2026-12-05T09:33:51Z",
+        "updated_at": "2026-12-05T09:34:12Z",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 47504887521,
+        "attempt": 1,
+        "workflow": "bluesky_dashboard",
+        "created_at": "2026-12-05T09:33:49Z",
+        "updated_at": "2026-12-05T09:33:52Z",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 47504887418,
+        "attempt": 1,
+        "workflow": "codeql",
+        "created_at": "2026-12-05T09:33:48Z",
+        "updated_at": "2026-12-05T09:33:52Z",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 47504887439,
+        "attempt": 1,
+        "workflow": "python_tests",
+        "created_at": "2026-12-05T09:33:48Z",
+        "updated_at": "2026-12-05T09:33:52Z",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 47504887435,
+        "attempt": 1,
+        "workflow": "validate_runtime_config",
+        "created_at": "2026-12-05T09:33:48Z",
+        "updated_at": "2026-12-05T09:34:08Z",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
         "id": 47504488053,
         "attempt": 1,
         "workflow": "validate_runtime_config",
@@ -25316,27 +25361,18 @@
         "attempt": 1,
         "workflow": "codeql",
         "created_at": "2026-12-05T09:29:17Z",
-        "updated_at": "2026-12-05T09:29:20Z",
-        "status": "in_progress",
-        "conclusion": null
+        "updated_at": "2026-12-05T09:30:17Z",
+        "status": "completed",
+        "conclusion": "success"
       },
       {
         "id": 47504487997,
         "attempt": 1,
         "workflow": "bluesky_dashboard",
         "created_at": "2026-12-05T09:29:17Z",
-        "updated_at": "2026-12-05T09:29:21Z",
-        "status": "in_progress",
-        "conclusion": null
-      },
-      {
-        "id": 47504487963,
-        "attempt": 1,
-        "workflow": "python_tests",
-        "created_at": "2026-12-05T09:29:17Z",
-        "updated_at": "2026-12-05T09:29:21Z",
-        "status": "in_progress",
-        "conclusion": null
+        "updated_at": "2026-12-05T09:30:41Z",
+        "status": "completed",
+        "conclusion": "success"
       },
       {
         "id": 47504487973,
@@ -25346,6 +25382,23 @@
         "updated_at": "2026-12-05T09:29:43Z",
         "status": "completed",
         "conclusion": "success"
+      },
+      {
+        "id": 47504487963,
+        "attempt": 1,
+        "workflow": "python_tests",
+        "created_at": "2026-12-05T09:29:17Z",
+        "updated_at": "2026-12-05T09:31:33Z",
+        "status": "completed",
+        "conclusion": "failure",
+        "failure_metadata": "available",
+        "failed_steps": [
+          {
+            "number": 13,
+            "job_id": 145625607516,
+            "name": "Run SonarQube Cloud analysis"
+          }
+        ]
       },
       {
         "id": 47503458184,
@@ -30391,14 +30444,14 @@
     "components": [
       {
         "name": "Public account and joke feed",
-        "observed_at": "2026-12-05T09:29:53.195494+00:00",
+        "observed_at": "2026-12-05T09:34:12.848868+00:00",
         "expected_interval_hours": null,
         "overdue": false,
         "last_success_at": null
       },
       {
         "name": "GitHub workflow metadata",
-        "observed_at": "2026-12-05T09:29:53.195494+00:00",
+        "observed_at": "2026-12-05T09:34:12.848868+00:00",
         "expected_interval_hours": null,
         "overdue": false,
         "last_success_at": null
