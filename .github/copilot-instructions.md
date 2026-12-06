@@ -25,8 +25,14 @@
 
 ## Git Commit Policy
 - Use Conventional Commits for every commit subject line.
-- Subject format: `<type>(<optional-scope>): <imperative summary>`.
-- Every commit message must explain why the change is being made.
+- Use `<type>(<scope>): <imperative summary>` or omit the scope with
+  `<type>: <imperative summary>`. Aim for 50 characters and keep the full
+  subject, including the prefix, within 72 characters.
+- Leave a blank line after the subject and explain why the change is being
+  made in the body. Wrap the body at 72 characters per line.
+- Before pushing, review the actual message of every commit being pushed. Use
+  `git log --format=%B @{upstream}..HEAD` to check the prefix, line lengths
+  and rationale.
 - When a commit resolves a tracked GitHub issue, include a closing keyword in the commit body (for example `Closes #38` or `Resolves #15`). This allows GitHub to automatically close the issue when the commit lands on the default branch.
 - Keep unrelated changes in separate commits.
 - Before any `git push`, run the relevant validation as a separate command, then sync with the remote (`git pull --rebase` unless there is a deliberate reason not to), and only then push. For docs-only changes, use the lightweight documentation review below instead of preflight or full CI gates. The bot's GitHub Actions workflows can update the branch while local checks run.
