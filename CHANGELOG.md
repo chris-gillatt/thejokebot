@@ -4,7 +4,8 @@
 
 - Require current operational checkpoints before taking account actions, and
   provide explicit state initialisation for new instances. Check out the latest
-  branch state after acquiring workflow locks.
+  branch state after acquiring workflow locks. Repair operational state forward
+  because an older checkpoint can omit actions Bluesky already accepted.
 - Remove starter-pack bulk follows while retaining pack updates and source-list
   unfollow protection.
 - Stop on invalid runtime configuration, surface incomplete interaction scans,
@@ -383,6 +384,11 @@
   constrained persistence targets and checked out current `main` on social
   reruns rather than replaying stale snapshots. Added operational persistence
   canaries. ([7ea20ded], [180f0970], [765d9e75], [3021aac2])
+- **Architecture decisions (28 September):** Kept Git-backed state files and
+  synchronous commands. Operational scale and throughput did not justify a
+  database migration or an async rewrite. Declined HumorAPI because its
+  content-use and storage terms did not fit the project at the time.
+  ([c3c40094])
 - **Quality (27 September):** Enforced 90% overall Python coverage and
   changed-executable-line coverage, including validation of comparison
   revisions. ([a0081f8d], [b5cf438e])

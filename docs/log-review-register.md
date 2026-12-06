@@ -84,8 +84,9 @@ in run 43686211254/1 at `7b22e6c4d4a5988b930fded05c58fb6b9deef0b1`.
 Track [actions/deploy-pages#434](https://github.com/actions/deploy-pages/issues/434).
 Keep the warning; do not substitute an unreleased Action or disable warnings.
 
-**Review trigger:** the dependency check due 29 November 2026, or an announced
-stable upstream fix or applicable removal deadline, whichever comes first.
+**Review trigger:** the [next dependency check](maintenance.md#dependency-check),
+an announced stable upstream fix or an applicable removal deadline, whichever
+comes first.
 If impact changes or a deployment starts failing, investigate immediately.
 
 ## LR-003 — GitHub Copilot review internet access
@@ -102,8 +103,8 @@ does not prove unrestricted access or exhaustive review coverage.
 Evidence: [review run 43420637746/1](https://github.com/chris-gillatt/thejokebot/actions/runs/43420637746)
 at `3a170b3ae4cd950ede58e9374dd3914e4963c6f5`, and its review on
 [PR #147](https://github.com/chris-gillatt/thejokebot/pull/147).
-The [investigation in the operating brief](../problem-statement.md#log-review-follow-ups--15-november-2026)
-records the verified context and GitHub configuration guidance.
+The [follow-up on #148](https://github.com/chris-gillatt/thejokebot/issues/148)
+records the investigation and remaining maintainer decision.
 
 **Revisit when:** the maintainer changes access policy, a supported configuration
 API becomes available, or a review requires live API context and cannot obtain
@@ -188,8 +189,8 @@ budget exhaustion must still be reported as incomplete, not silenced.
 
 ## Related records
 
-Continue reading the [CodeQL baseline](../problem-statement.md#codeql-baseline)
-and [dependency exceptions](../problem-statement.md#dependency-exceptions) for
+Continue reading the [CodeQL observations](maintenance.md#codeql-observations)
+and [dependency exceptions](maintenance.md#dependency-and-compatibility-exceptions) for
 their existing scoped decisions. This register does not replace their owners,
 review triggers or validation requirements.
 

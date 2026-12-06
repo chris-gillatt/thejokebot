@@ -56,7 +56,7 @@ Group delivered changes by actual commit date, newest first; never create or
 restore an `Unreleased` section. Preserve the retrospective pre-1.0.0 milestone
 numbers, explicitly distinguished from original release tags and package
 metadata; use verified package versions for actual releases. Follow the
-[repository changelog policy](../.github/copilot-instructions.md#changelog-policy)
+[repository changelog policy](../AGENTS.md#changelog-policy)
 for grouping and automation exclusions.
 
 For a retrospective audit, start with your authored commits:
@@ -107,7 +107,30 @@ Checkpoint receipts are persisted in `state/dashboard_engagement.json` and exclu
 
 Each age band compares the most recent 30 complete UTC publishing days whose entire observation windows have closed with the preceding 30 such days. It shows mean, median, observed/eligible sample counts, missed checkpoints, zero-interaction share and observed interaction-type totals. Pre-tracking checkpoints are excluded from the eligible denominator. There is no invented pre-collection checkpoint history. Provider and UTC publishing-hour comparisons use the same mature cohort and require 30 observed posts per group before displaying averages; they are descriptive, not causal evidence or impressions-based engagement rates. Publishing hour is the actual UTC publication hour, not a reconstructed scheduled slot. Existing cumulative visible totals and current-total top-post rankings remain separately labelled.
 
-Follower totals are collection-time snapshots; missing historical follower totals remain blank rather than being estimated. Up to 30 days of following and profile-post totals can be reconstructed from aggregate successful-action logs and retained post timestamps, while joke-post, follow and unfollow activity is shown by day. The all-time view loads daily points from monthly history on demand. Audience growth combines follow-backs, interaction-led and discovery follows with source-specific success rates; 30/90-day reciprocity cohorts are reported only when observed. Pending checkpoints keep account hashes in private state and publish aggregate results only.
+Follower totals are collection-time snapshots; missing historical follower totals remain blank rather than being estimated. Up to 30 days of following and profile-post totals can be reconstructed from aggregate successful-action logs and retained post timestamps, while joke-post, follow and unfollow activity is shown by day. The all-time view loads daily points from monthly history on demand. Audience growth combines follow-backs, interaction-led and discovery follows with source-specific success rates; 30/90-day reciprocity cohorts are reported only when observed. Pending checkpoints keep account hashes in repository state; Pages publishes aggregate results only. Source-specific impressions, sentiment, demographics and individual audience outcomes require their own privacy-safe evidence.
+
+### API usage and quotas
+
+The [API usage workflow](../.github/workflows/api_usage_report.yml) collects
+observations at 00:10, 06:10, 12:10 and 18:10 UTC before dashboard refreshes.
+It warns at the configured 80% threshold for applicable known quotas and keeps
+account actions running. Authoritative server quota headers take precedence.
+Documentation changes are flagged for review before quota values are revised.
+
+The reporter counts HTTP attempts from shared Python clients, including
+login, retries and failures. GitHub CLI calls and third-party Actions are
+outside that request count. The [sanitised repository cache](../state/api_usage.json)
+contains no credentials, request bodies, query strings or audience identifiers.
+Pages receives the [aggregate report](../dashboard/data/api_usage.json). Missing,
+expired or incomplete observations remain unknown. Public AppView traffic has
+no assumed quota.
+
+Actions job minutes measure observed execution time, including parallel jobs
+and distinct attempts. Queue time and billing are outside that measure.
+GitHub search caps and collector limits can leave incomplete inventory; the
+dashboard reports coverage separately. The
+[reporter](../src/thejokebot/commands/api_usage_report.py) and
+[reviewed limits](../resources/api_limits.json) define the sampling bounds.
 
 ## Configuration
 
@@ -503,6 +526,12 @@ Repair invalid state in a new commit on top of current `main`, checking
 Bluesky before retrying any action whose outcome is uncertain. An earlier
 checkpoint can omit actions Bluesky has already accepted.
 
+Use domain-scoped locked transactions for runtime state changes. Retain
+confirmed action receipts, retry queues and notification checkpoints. Preserve
+existing workflow entry points, environment settings, action caps and schedules
+unless changing them is part of the task. Encoded joke bodies support duplicate
+checks and keep plain joke text out of the stored history.
+
 For a new instance with no operational checkpoints, run
 `python -m thejokebot.state` from the installed project's checkout. This
 creates the four empty domain files and refuses to run if any of them already
@@ -516,6 +545,11 @@ exists. Commit the new checkpoints before starting the instance's workflows.
 | `state/provider_health_state.json` | Provider health counters. |
 | `resources/jokebot_denylist.json` | Permanent joke exclusions. |
 | `resources/jokebot_jokebook.json` | Offline joke fallback. |
+
+Treat posting telemetry, posting and provider-health checkpoints, dashboard
+metrics JSON and dashboard rendering as one contract. Changes to this contract
+require producer-to-collector tests and local desktop and mobile dashboard
+verification.
 
 The `python_tests` workflow generates `coverage.xml` and submits analysis to SonarQube Cloud. For a local scan, install `sonar-scanner` (on macOS, `brew install sonar-scanner`) and put the Sonar project identity values from `.env.example` and `SONAR_TOKEN` in the ignored `.env`. Keep Sonar automatic analysis disabled; CI analysis is authoritative. From the repository root, generate fresh application coverage:
 

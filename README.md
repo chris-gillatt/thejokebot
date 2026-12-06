@@ -86,7 +86,8 @@ Run `./scripts/preflight-local.sh` for the full local quality gate. For just the
 
 - [Operations and configuration](docs/operations.md)
 - [Changelog](CHANGELOG.md)
-- [Current priorities and decisions](problem-statement.md)
+- [Open work and deferred proposals](https://github.com/chris-gillatt/thejokebot/issues)
+- [Maintenance record](docs/maintenance.md)
 - [Security policy](SECURITY.md)
 
 Jokes are supplied by [icanhazdadjoke](https://icanhazdadjoke.com/api), [JokeAPI](https://jokeapi.dev), [GroanDeck](https://groandeck.com/api/v1/random), [Syrsly](https://www.syrsly.com/joke), [API Ninjas](https://api-ninjas.com/api/jokes) and the bundled jokebook.

@@ -60,9 +60,10 @@ distinct from a clean result.
   observations are not accepted risks. Fixed observations from older commits
   are historical; recurrence on repaired code needs investigation. Do not
   automatically suppress the underlying logs or invent maintainer acceptance.
-- Read `problem-statement.md`, including dependency/CodeQL/actionlint exceptions,
-  and open AND recently closed issues with their comments. The issue title alone
-  does not establish scope or completion. Mark known exceptions and existing work;
+- Read the [maintenance record](../../../docs/maintenance.md), including
+  dependency, CodeQL and actionlint exceptions. Read open and recently closed
+  issues with their comments. The issue title alone does not establish scope
+  or completion. Mark known exceptions and existing work;
   do not create duplicate recommendations for documented accepted conditions.
 - Categorise: security observation; deprecated API/tooling; build/runtime warning;
   dependency or compatibility concern; reliability or performance; optional
