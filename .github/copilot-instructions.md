@@ -44,7 +44,11 @@
 - Report which checks were run or deliberately skipped under the docs-only rule. For non-documentation work, report dependency currency alongside code validation, including any deferred upgrades and their recorded justification.
 - Report what was verified and what could not be verified.
 - Treat zero unresolved Sonar issues as a repository quality rule. A passing quality gate alone is insufficient; after analysis, verify that the unresolved issue total is exactly zero.
-- Treat posting telemetry, `bot_state.json` provider fields, dashboard metrics JSON, and dashboard rendering as one cross-file contract. Changes to any part must include producer-to-collector tests and local desktop/mobile dashboard verification.
+- Treat posting telemetry, [posting state](../state/posting_state.json),
+  [provider health state](../state/provider_health_state.json), dashboard metrics
+  JSON and dashboard rendering as one contract. Cover changes to this contract
+  with producer-to-collector tests and local desktop and mobile dashboard
+  verification.
 
 ## SonarQube Cloud Workflow
 - Use the `sonar-quality` project skill for Sonar configuration, local scans, quality-gate failures, coverage import, and finding remediation.
