@@ -34,7 +34,7 @@ def _api_error(status: int, error: str) -> BadRequestError:
     return BadRequestError(Response(False, status, {"error": error}, {}))
 
 
-def test_social_state_migrates_legacy_identifiers_at_the_file_boundary(social_file):
+def test_social_state_round_trips_encoded_identifiers(social_file):
     did = "did:plc:subject"
     uri = f"at://{did}/app.bsky.feed.post/post"
     payload = {
@@ -44,10 +44,9 @@ def test_social_state_migrates_legacy_identifiers_at_the_file_boundary(social_fi
             "candidates": {uri: {"author_did": did, "label": "b64: Café"}}
         },
     }
-    social_file.write_text(json.dumps(payload), encoding="utf-8")
     original = state.load_state()
-    assert state.get_follow_grace_dids(original, cutoff_ts=0) == {did}
-    assert state.get_liked_reply_uris(original) == {uri}
+    original.update(payload)
+    state.save_state(original, domains="social")
 
     state.update_state(
         lambda latest: latest["follow_tracking"].update(following_snapshot_dids=[did]),
@@ -62,12 +61,13 @@ def test_social_state_migrates_legacy_identifiers_at_the_file_boundary(social_fi
     restored = state.load_state()
     assert restored["repost_reviews"] == original["repost_reviews"]
     assert state.get_following_snapshot_dids(restored) == {did}
+    assert state.get_follow_grace_dids(restored, cutoff_ts=0) == {did}
     assert state.get_liked_reply_uris(restored) == {uri}
     state.save_state(restored, domains="social")
     assert social_file.read_text(encoding="utf-8") == encoded
 
 
-def test_conflicting_legacy_and_encoded_keys_prevent_social_write(social_file):
+def test_conflicting_plaintext_and_encoded_keys_prevent_social_write(social_file):
     payload = {
         "_did_encoding": "base64",
         "repost_reviews": {
@@ -85,11 +85,22 @@ def test_conflicting_legacy_and_encoded_keys_prevent_social_write(social_file):
     assert social_file.read_text(encoding="utf-8") == raw
 
 
-def test_unknown_social_encoding_is_rejected(social_file):
-    social_file.write_text('{"_did_encoding": "unknown"}', encoding="utf-8")
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"follow_grace": {"entries": [{"did": "did:plc:subject"}]}}',
+        '{"_did_encoding": "unknown"}',
+    ],
+)
+def test_missing_or_unknown_social_encoding_is_rejected(social_file, raw):
+    social_file.write_text(raw, encoding="utf-8")
+    mutator = mock.Mock()
 
-    with pytest.raises(ValueError, match="Unknown social state DID encoding"):
-        state.load_state()
+    with pytest.raises(ValueError, match="Social state requires _did_encoding"):
+        state.update_state(mutator, domains="social")
+
+    mutator.assert_not_called()
+    assert social_file.read_text(encoding="utf-8") == raw
 
 
 def test_block_lookup_only_swallows_record_not_found(monkeypatch):

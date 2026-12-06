@@ -3,7 +3,8 @@
 ## 2.6.1 - 2026-12-06
 
 - Encode DIDs and strings containing them in stored social checkpoints to
-  avoid incidental exact-DID searches, while continuing to read older state.
+  avoid incidental exact-DID searches. Require the Base64 checkpoint format
+  after migration.
 
 ## 2.6.0 - 2026-12-05
 

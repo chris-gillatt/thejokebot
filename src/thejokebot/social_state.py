@@ -50,11 +50,9 @@ def encode_identifiers(payload: dict) -> dict:
 
 
 def decode_identifiers(payload: dict) -> dict:
-    """Restore stored identifiers and accept legacy plaintext."""
-    if _ENCODING_FIELD not in payload:
-        return payload
-    if payload[_ENCODING_FIELD] != "base64":
-        raise ValueError("Unknown social state DID encoding")
+    """Restore identifiers from a Base64 social checkpoint."""
+    if payload.get(_ENCODING_FIELD) != "base64":
+        raise ValueError("Social state requires _did_encoding set to base64")
     encoded = {key: value for key, value in payload.items() if key != _ENCODING_FIELD}
     return _map_state_strings(encoded, _decode_state_string)
 

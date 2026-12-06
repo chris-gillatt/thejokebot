@@ -487,9 +487,9 @@ To prevent future automatic follows of an account, use its stable DID in `unfoll
 
 Social checkpoints encode any string or key containing a DID, including post
 URIs, to avoid accidental exact-DID search matches. The bot decodes these
-values when reading state, accepts older plaintext checkpoints and writes
-the encoded format on the next save. Base64 is reversible and older Git
-commits may still contain raw identifiers.
+values when reading state and requires the `"_did_encoding": "base64"`
+marker. Base64 is reversible and older Git commits may still contain raw
+identifiers.
 
 ## State and Quality Analysis
 
