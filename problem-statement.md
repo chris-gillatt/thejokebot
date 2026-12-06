@@ -316,9 +316,12 @@ shortlist and any semantic/image classifier remain separate policy decisions.
   and recover saved review decisions from authoritative live closures.
 - [x] Verify production recovery of the cancelled rejections for #151 and #154,
   without publication or additional suggestion issues.
-- [ ] Verify one controlled publication and removal through separately approved
-  review issues. Do not treat local fixtures or a successful discovery workflow
-  as proof of a real account action.
+- [x] Verify one controlled publication and removal through separately approved
+  review issues. [#182](https://github.com/chris-gillatt/thejokebot/issues/182#issuecomment-7455981735)
+  published on 6 December 2026, then
+  [#185](https://github.com/chris-gillatt/thejokebot/issues/185#issuecomment-7456047002)
+  removed the same repost. Verified that Bluesky no longer returned TJB's
+  repost record and that the original post still had the same CID.
 
 Fully autonomous publication, manual candidate URL submissions, saved-feed
 discovery and a separately hosted private review application remain deferred.

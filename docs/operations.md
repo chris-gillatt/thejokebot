@@ -211,8 +211,11 @@ candidates, create review issues or change the Bluesky account.
 The production queue was enabled with maintainer approval on 14 November 2026.
 The [first discovery run](https://github.com/chris-gillatt/thejokebot/actions/runs/43592478351)
 created and persisted five public reviews without approving any repost.
-The first controlled publication and removal still require separate approvals
-and live verification.
+Publication and removal require separate approvals. On 6 December 2026,
+the [publication review](https://github.com/chris-gillatt/thejokebot/issues/182#issuecomment-7455981735)
+and [removal review](https://github.com/chris-gillatt/thejokebot/issues/185#issuecomment-7456047002)
+verified both actions on Bluesky. TJB's repost record was gone after removal,
+and the original post remained available with the same CID.
 
 Start with `thejokebot-review-reposts --mode preview`, or manually dispatch the
 workflow with its default `preview=true`. Inspect
