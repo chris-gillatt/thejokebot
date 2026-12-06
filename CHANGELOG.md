@@ -10,6 +10,7 @@
 - Stop on invalid runtime configuration, surface incomplete interaction scans,
   and honour manual follow exclusions during follow-back.
 - Remove retired schedule and dashboard migration paths and unused helpers.
+- Reconcile two verified historical posts into the posting checkpoint.
 
 - Encode DIDs and strings containing them in stored social checkpoints to
   avoid incidental exact-DID searches. Require the Base64 checkpoint format
