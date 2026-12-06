@@ -1,8 +1,62 @@
 """Social engagement state helpers."""
 
+import base64
 import time
+from typing import Any, Callable
 
 MAX_DEDUPE_ENTRIES = 5000
+_ENCODED_PREFIX = "b64:"
+_ENCODING_FIELD = "_did_encoding"
+
+
+def _map_state_strings(value: Any, transform: Callable[[str], str]) -> Any:
+    if isinstance(value, dict):
+        mapped = {
+            transform(key): _map_state_strings(item, transform)
+            for key, item in value.items()
+        }
+        if len(mapped) != len(value):
+            raise ValueError(
+                "Duplicate key in social state after identifier conversion"
+            )
+        return mapped
+    if isinstance(value, list):
+        return [_map_state_strings(item, transform) for item in value]
+    if isinstance(value, str):
+        return transform(value)
+    return value
+
+
+def _encode_state_string(value: str) -> str:
+    # Escape literal uses of the prefix so they also round-trip.
+    if "did:" in value or value.startswith(_ENCODED_PREFIX):
+        return _ENCODED_PREFIX + base64.b64encode(value.encode()).decode("ascii")
+    return value
+
+
+def _decode_state_string(value: str) -> str:
+    if value.startswith(_ENCODED_PREFIX):
+        encoded = value.removeprefix(_ENCODED_PREFIX)
+        return base64.b64decode(encoded, validate=True).decode()
+    return value
+
+
+def encode_identifiers(payload: dict) -> dict:
+    """Obfuscate DIDs in stored strings and keys, including Bluesky URIs."""
+    return {
+        _ENCODING_FIELD: "base64",
+        **_map_state_strings(payload, _encode_state_string),
+    }
+
+
+def decode_identifiers(payload: dict) -> dict:
+    """Restore stored identifiers and accept legacy plaintext."""
+    if _ENCODING_FIELD not in payload:
+        return payload
+    if payload[_ENCODING_FIELD] != "base64":
+        raise ValueError("Unknown social state DID encoding")
+    encoded = {key: value for key, value in payload.items() if key != _ENCODING_FIELD}
+    return _map_state_strings(encoded, _decode_state_string)
 
 
 def _append_bounded_unique(values: list[str], value: str) -> None:

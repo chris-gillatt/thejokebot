@@ -474,13 +474,22 @@ To prevent future automatic follows of an account, use its stable DID in `unfoll
 	```
 
 2. Unfollow the account on Bluesky if it is currently followed. Editing state alone does not perform a live unfollow.
-3. Add an entry to `unfollow_history.entries` in `state/social_state.json` using the resolved DID and the current Unix timestamp:
+3. Add an entry to `unfollow_history.entries` in `state/social_state.json`
+   using the resolved DID encoded as Base64 with a `b64:` prefix and the
+   current Unix timestamp. For example, `printf '%s' 'did:plc:example' | base64`
+   yields the part after the prefix:
 
 	```json
-	{"did": "did:plc:example", "unfollowed_at": 1786064785, "reason": "manual_block"}
+	{"did": "b64:ZGlkOnBsYzpleGFtcGxl", "unfollowed_at": 1786064785, "reason": "manual_block"}
 	```
 
 4. Remove any matching entry from `follow_grace.entries`, then validate the JSON and run `./scripts/preflight-local.sh` before committing the state change. Handles can change; the guard compares DIDs.
+
+Social checkpoints encode any string or key containing a DID, including post
+URIs, to avoid accidental exact-DID search matches. The bot decodes these
+values when reading state, accepts older plaintext checkpoints and writes
+the encoded format on the next save. Base64 is reversible and older Git
+commits may still contain raw identifiers.
 
 ## State and Quality Analysis
 

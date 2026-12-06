@@ -1,6 +1,7 @@
 """Exercise social checkpoints with real state files and stale working snapshots."""
 
 import copy
+import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest import mock
@@ -31,6 +32,64 @@ def social_file(tmp_path, monkeypatch):
 
 def _api_error(status: int, error: str) -> BadRequestError:
     return BadRequestError(Response(False, status, {"error": error}, {}))
+
+
+def test_social_state_migrates_legacy_identifiers_at_the_file_boundary(social_file):
+    did = "did:plc:subject"
+    uri = f"at://{did}/app.bsky.feed.post/post"
+    payload = {
+        "follow_grace": {"entries": [{"did": did, "followed_at": 123}]},
+        "liked_replies": {"liked_uris": [uri]},
+        "repost_reviews": {
+            "candidates": {uri: {"author_did": did, "label": "b64: Café"}}
+        },
+    }
+    social_file.write_text(json.dumps(payload), encoding="utf-8")
+    original = state.load_state()
+    assert state.get_follow_grace_dids(original, cutoff_ts=0) == {did}
+    assert state.get_liked_reply_uris(original) == {uri}
+
+    state.update_state(
+        lambda latest: latest["follow_tracking"].update(following_snapshot_dids=[did]),
+        domains="social",
+    )
+    encoded = social_file.read_text(encoding="utf-8")
+    assert did not in encoded
+    stored = json.loads(encoded)
+    assert stored["follow_grace"]["entries"][0]["did"] == "b64:ZGlkOnBsYzpzdWJqZWN0"
+    assert stored["follow_grace"]["entries"][0]["followed_at"] == 123
+
+    restored = state.load_state()
+    assert restored["repost_reviews"] == original["repost_reviews"]
+    assert state.get_following_snapshot_dids(restored) == {did}
+    assert state.get_liked_reply_uris(restored) == {uri}
+    state.save_state(restored, domains="social")
+    assert social_file.read_text(encoding="utf-8") == encoded
+
+
+def test_conflicting_legacy_and_encoded_keys_prevent_social_write(social_file):
+    payload = {
+        "_did_encoding": "base64",
+        "repost_reviews": {
+            "candidates": {"did:plc:subject": 1, "b64:ZGlkOnBsYzpzdWJqZWN0": 2}
+        },
+    }
+    raw = json.dumps(payload)
+    social_file.write_text(raw, encoding="utf-8")
+    mutator = mock.Mock()
+
+    with pytest.raises(ValueError, match="Duplicate key"):
+        state.update_state(mutator, domains="social")
+
+    mutator.assert_not_called()
+    assert social_file.read_text(encoding="utf-8") == raw
+
+
+def test_unknown_social_encoding_is_rejected(social_file):
+    social_file.write_text('{"_did_encoding": "unknown"}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Unknown social state DID encoding"):
+        state.load_state()
 
 
 def test_block_lookup_only_swallows_record_not_found(monkeypatch):

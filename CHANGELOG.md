@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 - 2026-12-06
+
+- Encode DIDs and strings containing them in stored social checkpoints to
+  avoid incidental exact-DID searches, while continuing to read older state.
+
 ## 2.6.0 - 2026-12-05
 
 - Give followers and following independent date controls, and show incoming

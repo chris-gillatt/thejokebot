@@ -282,6 +282,8 @@ def _normalise_state(state: dict) -> dict:
 def _merge_domain_payload(state: dict, domain: str, payload: dict) -> None:
     if domain == "provider_health":
         state["provider"]["health_checks"] = payload.get("health_checks", {})
+    elif domain == "social":
+        state.update(social_state.decode_identifiers(payload))
     else:
         state.update(payload)
 
@@ -347,7 +349,7 @@ def _domain_payload(state: dict, domain: str) -> dict:
             "posted_jokes": state["posted_jokes"],
         }
     if domain == "social":
-        return {
+        payload = {
             key: state[key]
             for key in (
                 "liked_replies",
@@ -360,6 +362,7 @@ def _domain_payload(state: dict, domain: str) -> dict:
                 "follow_fellows",
             )
         }
+        return social_state.encode_identifiers(payload)
     if domain == "moderation":
         return {"reports": state["reports"]}
     return {"health_checks": state["provider"]["health_checks"]}
