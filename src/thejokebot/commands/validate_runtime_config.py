@@ -15,13 +15,6 @@ WORKFLOW_FILES = {
     "bluesky_validate_unfollow_ignore": ".github/workflows/bluesky_validate_unfollow_ignore.yml",
 }
 
-_WORKFLOW_PATH_PREFIX = ".github/workflows/"
-_WORKFLOW_FALLBACK_PREFIX = ".github/workflows-disabled/"
-
-
-def _estimate_runs_per_week(cron: str) -> float | None:
-    return runtime_config.estimate_runs_per_week(cron)
-
 
 def _validate_guard_rails(config: dict, schedules: dict[str, str]) -> list[str]:
     errors: list[str] = []
@@ -30,21 +23,27 @@ def _validate_guard_rails(config: dict, schedules: dict[str, str]) -> list[str]:
     follow_cfg = config.get("follow_fellows", {})
     unfollow_cfg = config.get("unfollow", {})
 
-    reports_rate = _estimate_runs_per_week(schedules.get("bluesky_process_reports", ""))
+    reports_rate = runtime_config.estimate_runs_per_week(
+        schedules.get("bluesky_process_reports", "")
+    )
     if reports_rate is not None and reports_rate > 336:
         if reports_cfg.get("max_pages", 0) > 3:
             errors.append(
                 "Guard rail: reports.max_pages must be <= 3 when bluesky_process_reports runs more than every 30 minutes."
             )
 
-    follow_rate = _estimate_runs_per_week(schedules.get("bluesky_follow_fellows", ""))
+    follow_rate = runtime_config.estimate_runs_per_week(
+        schedules.get("bluesky_follow_fellows", "")
+    )
     if follow_rate is not None and follow_rate > 3:
         if follow_cfg.get("global_follow_limit", 0) > 150:
             errors.append(
                 "Guard rail: follow_fellows.global_follow_limit must be <= 150 when bluesky_follow_fellows runs more than 3 times per week."
             )
 
-    unfollow_rate = _estimate_runs_per_week(schedules.get("bluesky_unfollow", ""))
+    unfollow_rate = runtime_config.estimate_runs_per_week(
+        schedules.get("bluesky_unfollow", "")
+    )
     if unfollow_rate is not None and unfollow_rate > 7:
         if unfollow_cfg.get("max_actions", 0) > 200:
             errors.append(
@@ -74,29 +73,11 @@ def _extract_cron(workflow_path: Path) -> str | None:
     return None
 
 
-def _extract_cron_with_fallback(relative_path: str) -> tuple[str | None, str]:
-    primary = Path(relative_path)
-    actual = _extract_cron(primary)
-    if actual:
-        return actual, relative_path
-
-    if relative_path.startswith(_WORKFLOW_PATH_PREFIX):
-        fallback_path = (
-            _WORKFLOW_FALLBACK_PREFIX + relative_path[len(_WORKFLOW_PATH_PREFIX) :]
-        )
-        fallback = Path(fallback_path)
-        actual = _extract_cron(fallback)
-        if actual:
-            return actual, fallback_path
-
-    return None, relative_path
-
-
 def validate_runtime_config() -> list[str]:
     errors: list[str] = []
 
     try:
-        config = runtime_config.load_runtime_config(strict=True)
+        config = runtime_config.load_runtime_config()
     except (FileNotFoundError, ValueError) as exc:
         return [str(exc)]
 
@@ -110,7 +91,7 @@ def validate_runtime_config() -> list[str]:
             errors.append(f"Missing workflow_schedules.{key} in runtime config.")
             continue
 
-        actual, resolved_path = _extract_cron_with_fallback(relative_path)
+        actual = _extract_cron(Path(relative_path))
         if not actual:
             errors.append(
                 f"Could not read cron schedule from workflow file: {relative_path}"
@@ -119,7 +100,7 @@ def validate_runtime_config() -> list[str]:
 
         if configured != actual:
             errors.append(
-                f"Schedule mismatch for {key}: config='{configured}' workflow='{actual}' (from {resolved_path})"
+                f"Schedule mismatch for {key}: config='{configured}' workflow='{actual}' (from {relative_path})"
             )
 
     errors.extend(_validate_guard_rails(config, schedules))

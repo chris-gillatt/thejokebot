@@ -637,7 +637,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.reset_rejected_budget and args.mode != "discover":
         parser.error("Quota reset is allowed only with live discovery")
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     if args.mode not in ("preview", "inventory"):
         reviews.require_live()
     if args.mode == "inventory" and get_runtime_controls()["dry_run"]:

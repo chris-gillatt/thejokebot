@@ -74,10 +74,6 @@ def _check_blockers(
     return blockers
 
 
-def _checks_passed(checks: list[dict]) -> bool:
-    return not _check_blockers(checks)
-
-
 def _eligible(pr: dict, repository: str) -> bool:
     return (
         pr.get("user", {}).get("id") == DEPENDABOT_ID

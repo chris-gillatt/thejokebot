@@ -39,7 +39,7 @@ def repository(tmp_path, monkeypatch):
     denylist.write_text(json.dumps({"version": 1, "jokes": []}))
     jokebook.write_text(json.dumps({"jokes": [PROPOSAL["b64"]]}))
     monkeypatch.chdir(repo)
-    monkeypatch.setattr(state, "STATE_FILE", str(repo / "bot_state.json"))
+    monkeypatch.setattr(state, "STATE_DIR", repo / "state")
     monkeypatch.setattr(delivery, "RESOURCES_DIR", resources)
     monkeypatch.setattr(delivery, "DENYLIST_PATH", denylist)
     monkeypatch.setattr(delivery, "JOKEBOOK_PATH", jokebook)

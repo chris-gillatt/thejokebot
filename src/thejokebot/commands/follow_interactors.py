@@ -10,9 +10,9 @@ from colorama import Fore, Style
 from thejokebot import config as runtime_config
 from thejokebot import content_creators
 from thejokebot import state as bot_state
-from thejokebot import state_transactions
 from thejokebot.follow_candidates import eligible_follow_candidate_dids
 from thejokebot.follow_records import follow_account, reconcile_pending_follows
+from thejokebot.followers import IncompletePaginationError
 from thejokebot.runtime import get_nested_value, mask_sensitive, retry_network_call
 
 _CONFIG = runtime_config.get_follows_and_likes_config()
@@ -56,49 +56,33 @@ def _collect_page_interactor_dids(
 def _collect_interactor_dids(client, user_did, cutoff_epoch):
     interactor_dids: set[str] = set()
     cursor = None
-
+    seen_cursors = set()
     for _ in range(_MAX_PAGES):
-        try:
-            response = retry_network_call(
-                lambda: client.app.bsky.notification.list_notifications(
-                    params={
-                        "cursor": cursor,
-                        "limit": _PAGE_LIMIT,
-                        "reasons": list(_REASONS),
-                    }
-                ),
-                description="listing interaction notifications for follow",
-            )
-        except (
-            requests.RequestException,
-            TimeoutError,
-            atproto_client.exceptions.NetworkError,
-        ) as exc:
-            print(
-                f"{Fore.RED}Failed to fetch interaction notifications: {exc}{Style.RESET_ALL}"
-            )
-            break
-
+        response = retry_network_call(
+            lambda: client.app.bsky.notification.list_notifications(
+                params={
+                    "cursor": cursor,
+                    "limit": _PAGE_LIMIT,
+                    "reasons": list(_REASONS),
+                }
+            ),
+            description="listing interaction notifications for follow",
+        )
         notifications = get_nested_value(response, "notifications") or []
         if _collect_page_interactor_dids(
             notifications, user_did, cutoff_epoch, interactor_dids
         ):
-            break
+            return interactor_dids
 
         cursor = get_nested_value(response, "cursor")
         if not cursor:
-            break
-
-    return interactor_dids
-
-
-def _checkpoint_follow(state, did):
-    def record(latest):
-        bot_state.record_follow_grace(latest, did, source="interaction")
-        bot_state.record_acquisition(latest, did, "interaction")
-        bot_state.prune_follow_grace(latest)
-
-    state_transactions.apply(state, record)
+            return interactor_dids
+        if cursor in seen_cursors:
+            raise IncompletePaginationError("Repeated interaction notification cursor")
+        seen_cursors.add(cursor)
+    raise IncompletePaginationError(
+        "Interaction notification scan reached its page limit"
+    )
 
 
 def _follow_did_list(

@@ -32,7 +32,7 @@ def missing():
 @pytest.fixture
 def environment(tmp_path, monkeypatch):
     monkeypatch.setenv("BLUESKY_DRY_RUN", "false")
-    monkeypatch.setattr(bot_state, "STATE_FILE", str(tmp_path / "bot_state.json"))
+    monkeypatch.setattr(bot_state, "STATE_DIR", tmp_path / "state")
     monkeypatch.setattr(
         acknowledgements, "retry_network_call", lambda fn, description: fn()
     )

@@ -45,7 +45,7 @@ def _ledger(state: dict) -> dict:
 def baseline_memberships(client, explicit=()) -> dict:
     if get_runtime_controls()["dry_run"]:
         raise ValueError("Dry-run mode forbids saving a starter-pack baseline")
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     report = inspect_membership(client, state, explicit)
     if not report["all_candidates_classified"]:
         raise ValueError("Baseline requires all candidate memberships to be classified")
@@ -186,7 +186,7 @@ def _proposal(client, pack_uri: str, joke: dict) -> dict:
 
 
 def preview_acknowledgements(client, metrics: dict, explicit=()) -> dict:
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     ledger = _ledger(state)
     if ledger["baseline_at"] is None:
         raise ValueError("Initialise the no-thank-you baseline before previewing")
@@ -254,7 +254,7 @@ def _verify_receipt(client, response, proposal: dict) -> tuple[str, str]:
 
 
 def _revalidate_intent(client, intent: dict) -> None:
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     pack_uri = intent["pack_uri"]
     report = inspect_membership(client, state, [pack_uri])
     if not report["results"] or report["results"][0]["status"] != "member":

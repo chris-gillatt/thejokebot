@@ -491,7 +491,7 @@ class DashboardCollectorTests(unittest.TestCase):
             ],
         }
 
-        partitions = dashboard_history._migrate_existing_history(existing)
+        partitions = dashboard_history._partition_metrics(existing)
 
         self.assertEqual(list(partitions), ["2026-08", "2026-09"])
         self.assertEqual(
@@ -594,7 +594,7 @@ class DashboardCollectorTests(unittest.TestCase):
                 {"date": "2026-07-31", "joke_posts": 4, "follows": 5, "unfollows": 6}
             ],
         }
-        partitions = dashboard_history._migrate_existing_history(existing)
+        partitions = dashboard_history._partition_metrics(existing)
         now = datetime(2026, 9, 1, tzinfo=timezone.utc)
 
         with TemporaryDirectory() as temporary_directory:
@@ -694,7 +694,7 @@ class DashboardCollectorTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            rebuilt = dashboard_history._collector_existing(None, {}, now, history_dir)
+            rebuilt = dashboard_history._collector_existing({}, now, history_dir)
             self.assertEqual(
                 rebuilt["workflow_activity"]["coverage_start"],
                 "2026-08-01T00:00:00+00:00",
@@ -704,7 +704,7 @@ class DashboardCollectorTests(unittest.TestCase):
                 json.dumps({"schema_version": 0}), encoding="utf-8"
             )
             with self.assertRaisesRegex(ValueError, "collector schema"):
-                dashboard_history._collector_existing(None, {}, now, history_dir)
+                dashboard_history._collector_existing({}, now, history_dir)
 
     def test_archives_allowlisted_automation_and_operational_telemetry(self):
         generated_at = "2026-08-31T18:15:00+00:00"
@@ -831,7 +831,7 @@ class DashboardCollectorTests(unittest.TestCase):
                 "expired_before": "2026-07-15T00:00:00+00:00",
             }
         }
-        partitions = dashboard_history._migrate_existing_history(
+        partitions = dashboard_history._partition_metrics(
             {
                 "snapshots": [
                     {
@@ -860,8 +860,12 @@ class DashboardCollectorTests(unittest.TestCase):
         now = datetime(2026, 9, 1, tzinfo=timezone.utc)
 
         with TemporaryDirectory() as temporary_directory:
+            history_dir = Path(temporary_directory)
+            dashboard_history._write_history(
+                partitions, now, existing["workflow_activity"], history_dir
+            )
             rebuilt = dashboard_history._collector_existing(
-                existing, partitions, now, Path(temporary_directory)
+                partitions, now, history_dir
             )
 
         self.assertEqual(len(rebuilt["snapshots"]), 2)

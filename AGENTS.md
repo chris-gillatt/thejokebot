@@ -2,6 +2,7 @@
 
 - Use British English where possible, except where it would interfere with syntax.
 - For GitHub issues, pull requests and repository metadata, use the GitHub API or `gh` CLI. Do not use a browser for these tasks. If API access fails, retry or report the access problem.
+- Treat committed runtime checkpoints as operational data. Repair them forward on top of current `main`, reconciling uncertain actions with Bluesky before retrying. Never restore an earlier checkpoint or rewrite history to recover runtime state.
 
 ## Dependency check cadence
 

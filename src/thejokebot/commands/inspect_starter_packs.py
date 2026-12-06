@@ -25,7 +25,7 @@ def main():
         candidate_uris({}, explicit)
     except ValueError as exc:
         parser.error(str(exc))
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     client, _ = login_client()
     report = inspect_membership(client, state, explicit)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

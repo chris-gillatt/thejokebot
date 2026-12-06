@@ -36,14 +36,14 @@ def _checks():
 
 def test_requires_all_successful_checks():
     checks = _checks()
-    assert merge_dependabot._checks_passed(checks)
-    assert not merge_dependabot._checks_passed(checks[:-1])
+    assert not merge_dependabot._check_blockers(checks)
+    assert merge_dependabot._check_blockers(checks[:-1])
     checks[0]["conclusion"] = "SKIPPED"
-    assert not merge_dependabot._checks_passed(checks)
+    assert merge_dependabot._check_blockers(checks)
     checks = _checks() + [
         {"__typename": "StatusContext", "context": "security", "state": "FAILURE"}
     ]
-    assert not merge_dependabot._checks_passed(checks)
+    assert merge_dependabot._check_blockers(checks)
 
 
 @pytest.mark.parametrize("state", ["MISSING", "IN_PROGRESS", "FAILURE"])

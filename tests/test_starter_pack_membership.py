@@ -226,7 +226,7 @@ def test_cli_writes_only_report_and_accepts_explicit_unobserved_pack(
     monkeypatch.setattr(sys, "argv", ["inspect"])
     monkeypatch.setattr(command, "OUTPUT_PATH", output)
     monkeypatch.setenv("BLUESKY_INSPECT_PACK_URI", PACK)
-    monkeypatch.setattr(command.bot_state, "load_state", lambda: state)
+    monkeypatch.setattr(command.bot_state, "load_state", lambda **kwargs: state)
     monkeypatch.setattr(command, "login_client", lambda: (client, "bot"))
     with (
         mock.patch.object(command.bot_state, "save_state") as save,

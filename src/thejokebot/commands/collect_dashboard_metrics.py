@@ -1,6 +1,5 @@
 """Collect aggregate public Bluesky metrics for the static dashboard."""
 
-import json
 import os
 from datetime import datetime, timezone
 
@@ -134,13 +133,6 @@ def collect_metrics(
     )
 
 
-def _load_existing() -> dict | None:
-    if not METRICS_FILE.exists():
-        return None
-    with METRICS_FILE.open(encoding="utf-8") as metrics_file:
-        return json.load(metrics_file)
-
-
 def _write_metrics(metrics: dict) -> None:
     dashboard_history._write_json(METRICS_FILE, metrics)
 
@@ -171,12 +163,8 @@ def main() -> None:
         os.getenv("GITHUB_TOKEN"),
         now,
     )
-    existing = _load_existing()
-    history = dashboard_history._merge_history_partitions(
-        dashboard_history._load_history_partitions(),
-        dashboard_history._migrate_existing_history(existing),
-    )
-    collector_existing = dashboard_history._collector_existing(existing, history, now)
+    history = dashboard_history._load_history_partitions()
+    collector_existing = dashboard_history._collector_existing(history, now)
     workflow_runs = dashboard_operations.enrich_runs(
         workflow_runs,
         collector_existing.get("automation_runs", []),
@@ -198,7 +186,7 @@ def main() -> None:
     )
     metrics = collect_metrics(
         actor,
-        bot_state.load_state(),
+        bot_state.load_state(required=tuple(bot_state.STATE_FILENAMES)),
         collector_existing,
         session=session,
         now=now,

@@ -23,7 +23,7 @@ from thejokebot.commands import (
 
 @pytest.fixture
 def social_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "STATE_FILE", str(tmp_path / "bot_state.json"))
+    monkeypatch.setattr(state, "STATE_DIR", tmp_path / "state")
     state.save_state(state._default_state(), domains=("posting", "social"))
     for module in (interaction_likes, follow_records):
         monkeypatch.setattr(module, "retry_network_call", lambda fn, description: fn())
@@ -78,7 +78,7 @@ def test_conflicting_plaintext_and_encoded_keys_prevent_social_write(social_file
     social_file.write_text(raw, encoding="utf-8")
     mutator = mock.Mock()
 
-    with pytest.raises(ValueError, match="Duplicate key"):
+    with pytest.raises(state.StateReadError, match="Duplicate key"):
         state.update_state(mutator, domains="social")
 
     mutator.assert_not_called()
@@ -96,7 +96,9 @@ def test_missing_or_unknown_social_encoding_is_rejected(social_file, raw):
     social_file.write_text(raw, encoding="utf-8")
     mutator = mock.Mock()
 
-    with pytest.raises(ValueError, match="Social state requires _did_encoding"):
+    with pytest.raises(
+        state.StateReadError, match="Social state requires _did_encoding"
+    ):
         state.update_state(mutator, domains="social")
 
     mutator.assert_not_called()
@@ -512,7 +514,7 @@ def test_follow_receipts_preserve_newer_social_fields(social_file):
         lambda latest: state.record_liked_reply_uri(latest, "other-like"),
         domains="social",
     )
-    follow_interactors._checkpoint_follow(stale, "interactor")
+    follow_records.follow_account(client, stale, "did:plc:interactor", "interaction")
     follow_back._follow_candidates(
         client,
         stale,
@@ -523,7 +525,7 @@ def test_follow_receipts_preserve_newer_social_fields(social_file):
         {"follow_back_added": 0, "failed": 0},
     )
     latest = state.load_state()
-    assert "interactor" in state.get_follow_grace_dids(latest)
+    assert "did:plc:interactor" in state.get_follow_grace_dids(latest)
     assert len(state.get_acquisition_cohorts(latest)["members"]) == 2
     assert state.get_liked_reply_uris(latest) == {"other-like"}
 
@@ -937,3 +939,100 @@ def test_completed_attribution_scan_preserves_other_social_fields(
         "daily_counts"
     ] == {"2026-10-27": 1}
     assert state.get_liked_reply_uris(latest) == {"other-like"}
+
+
+def test_posting_stops_before_actions_if_required_checkpoint_is_missing_or_invalid(
+    social_file, monkeypatch
+):
+    from thejokebot.commands import post_joke
+
+    checkpoint = social_file.with_name("posting_state.json")
+    login = mock.Mock()
+    monkeypatch.setattr(post_joke, "login_client", login)
+
+    checkpoint.unlink()
+    with pytest.raises(state.StateReadError, match="posting"):
+        post_joke.main()
+    checkpoint.write_text("{}", encoding="utf-8")
+    with pytest.raises(state.StateReadError, match="posted_jokes|provider"):
+        post_joke.main()
+
+    login.assert_not_called()
+
+
+def test_follow_back_honours_manual_exclusion_after_history_cleanup(
+    social_file, monkeypatch
+):
+    snapshot = state.load_state()
+    excluded_did = "did:plc:excluded"
+    former_did = "did:plc:former"
+    state.record_unfollow(snapshot, excluded_did, "manual_block")
+    state.record_unfollow(snapshot, excluded_did)
+    state.record_unfollow(snapshot, former_did)
+    state.prune_unfollow_history(snapshot, max_entries=2)
+
+    client = mock.Mock()
+    client.me.did = "did:plc:bot"
+    fetch = mock.Mock(
+        side_effect=[
+            [SimpleNamespace(did=did) for did in (excluded_did, former_did)],
+            [],
+        ]
+    )
+    monkeypatch.setattr(follow_back, "fetch_paginated_data", fetch)
+    summary = {}
+    follow_back.follow_back(client, True, 0, summary, snapshot)
+
+    assert state.get_manually_excluded_dids(snapshot) == {excluded_did}
+    assert summary["follow_back_added"] == 1
+
+    state.prune_unfollow_history(snapshot, max_entries=1)
+    assert state.get_unfollowed_dids(snapshot) == {excluded_did}
+
+
+@pytest.mark.parametrize("repeat_cursor", [True, False])
+def test_interaction_scan_rejects_incomplete_pagination(monkeypatch, repeat_cursor):
+    client = mock.Mock()
+    notifications = {"notifications": [], "cursor": "first"}
+    last_page = {**notifications, "cursor": "first" if repeat_cursor else "second"}
+    monkeypatch.setattr(follow_interactors, "_MAX_PAGES", 2)
+    monkeypatch.setattr(
+        follow_interactors,
+        "retry_network_call",
+        mock.Mock(side_effect=[notifications, last_page]),
+    )
+
+    with pytest.raises(follow_interactors.IncompletePaginationError):
+        follow_interactors._collect_interactor_dids(client, "did:plc:bot", 0)
+
+
+def test_required_checkpoints_reject_invalid_objects_and_missing_receipts(social_file):
+    health_file = social_file.with_name("provider_health_state.json")
+    health_file.write_text("[]", encoding="utf-8")
+    with pytest.raises(state.StateReadError, match="must be a JSON object"):
+        state.load_state(required="provider_health")
+    health_file.write_text("{}", encoding="utf-8")
+    with pytest.raises(state.StateReadError, match="requires a health_checks object"):
+        state.load_state(required="provider_health")
+
+    moderation_file = social_file.with_name("moderation_state.json")
+    moderation_file.write_text('{"reports": {}}', encoding="utf-8")
+    with pytest.raises(
+        state.StateReadError, match="reports.processed_notification_uris"
+    ):
+        state.load_state(required="moderation")
+
+
+def test_social_login_failure_is_a_workflow_error(monkeypatch):
+    from thejokebot.commands import follows_and_likes
+
+    checkpoint = mock.Mock()
+    monkeypatch.setattr(follows_and_likes.bot_state, "load_state", checkpoint)
+    monkeypatch.setattr(
+        follows_and_likes,
+        "login_client",
+        mock.Mock(side_effect=TimeoutError("offline")),
+    )
+    with pytest.raises(TimeoutError, match="offline"):
+        follows_and_likes.main()
+    checkpoint.assert_not_called()

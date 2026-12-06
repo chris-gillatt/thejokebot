@@ -484,7 +484,7 @@ def _write_output(output_path: Path, payload: dict) -> None:
 def main() -> None:
     output_path = Path(os.getenv("BLUESKY_REPORT_OUTPUT", str(DEFAULT_OUTPUT_PATH)))
 
-    state = bot_state.load_state()
+    state = bot_state.load_state(required=("posting", "moderation"))
     denylist = joke_denylist.load_denylist()
     denylisted_b64s = joke_denylist.get_denylisted_b64s(denylist)
 

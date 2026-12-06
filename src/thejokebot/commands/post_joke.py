@@ -416,7 +416,7 @@ def _provider_order_for_run(state: dict, override: str | None) -> tuple[list[str
 
 
 def main():
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="posting")
     cutoff = get_current_epoch() - (DAYS_LIMIT * 86400)
 
     tag_runtime = runtime_config.get_posting_tag_runtime_config()

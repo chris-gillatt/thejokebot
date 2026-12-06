@@ -11,7 +11,6 @@ from thejokebot.followers import (
     FULL_GRAPH_MAX_PAGES,
     FULL_GRAPH_MAX_RUNTIME_SECONDS,
     IncompletePaginationError,
-    extract_list_member_did,
     fetch_list_member_dids,
     fetch_paginated_data,
 )
@@ -85,15 +84,9 @@ def _is_rate_limited_error(exc):
     )
 
 
-def _extract_list_member_did(item):
-    return extract_list_member_did(item)
-
-
 def _load_source_list_uri(config_path=_STARTER_PACK_CONFIG_PATH):
     try:
         payload = json.loads(config_path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return ""
     except OSError as exc:
         raise UnfollowProtectionError(
             "Unable to read starter-pack protection configuration"
@@ -246,7 +239,7 @@ def _prepare_unfollow_candidates(
         )
 
     if dry_run:
-        return prepare(_state.load_state())
+        return prepare(_state.load_state(required="social"))
     return _state.update_state(prepare, domains="social")
 
 
@@ -435,7 +428,7 @@ def unfollow_users():
             )
 
         ignorable_dids |= content_creators.sync_protections(
-            client, _state.load_state(), dry_run
+            client, _state.load_state(required="social"), dry_run
         )
 
         state, to_unfollow_all, to_unfollow = _prepare_unfollow_candidates(

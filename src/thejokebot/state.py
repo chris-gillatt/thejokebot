@@ -7,7 +7,7 @@ from typing import Callable, TypeVar
 
 from thejokebot import moderation_state, posting_state
 from thejokebot import social_state
-from thejokebot.paths import LEGACY_STATE_FILE, LOCKS_DIR
+from thejokebot.paths import LOCKS_DIR, STATE_DIR
 from thejokebot import state_store
 
 # File locking support (Unix-like systems)
@@ -16,7 +16,6 @@ if sys.platform != "win32":
 else:
     fcntl = None  # type: ignore
 
-STATE_FILE = str(LEGACY_STATE_FILE)
 STATE_FILENAMES = {
     "posting": "posting_state.json",
     "social": "social_state.json",
@@ -29,6 +28,7 @@ STARTER_PACK_ATTRIBUTION_RETENTION_DAYS = 37
 ACQUISITION_COHORT_SCHEMA_VERSION = 1
 ACQUISITION_COHORT_SOURCES = ("followback", "interaction", "discovery")
 ACQUISITION_COHORT_CHECKPOINT_DAYS = (30, 90)
+_MANUAL_BLOCK_REASON = "manual_block"
 
 PROVIDER_ROTATION_ORDER = posting_state.PROVIDER_ROTATION_ORDER
 PROVIDER_FAILURE_REASONS = posting_state.PROVIDER_FAILURE_REASONS
@@ -279,25 +279,85 @@ def _normalise_state(state: dict) -> dict:
     return state
 
 
+_SOCIAL_SECTIONS = (
+    "liked_replies",
+    "joke_requests",
+    "starter_pack_acknowledgements",
+    "repost_reviews",
+    "unfollow_history",
+    "follow_grace",
+    "follow_tracking",
+    "follow_fellows",
+)
+_CHECKPOINT_LISTS = {
+    "social": {
+        "liked_replies": ("liked_uris",),
+        "joke_requests": ("replied_uris",),
+        "unfollow_history": ("entries",),
+        "follow_grace": ("entries",),
+        "follow_tracking": ("following_snapshot_dids", "content_creator_dids"),
+    },
+    "moderation": {
+        "reports": (
+            "processed_notification_uris",
+            "deleted_post_uris",
+            "acknowledged_report_uris",
+        ),
+    },
+}
+
+
 def _merge_domain_payload(state: dict, domain: str, payload: dict) -> None:
+    if not isinstance(payload, dict):
+        raise ValueError("Checkpoint must be a JSON object")
     if domain == "provider_health":
-        state["provider"]["health_checks"] = payload.get("health_checks", {})
-    elif domain == "social":
-        state.update(social_state.decode_identifiers(payload))
-    else:
-        state.update(payload)
+        if not isinstance(payload.get("health_checks"), dict):
+            raise ValueError("Checkpoint requires a health_checks object")
+        state["provider"]["health_checks"] = payload["health_checks"]
+        return
+
+    if domain == "social":
+        payload = social_state.decode_identifiers(payload)
+    sections = {
+        "posting": ("provider", "posting", "posted_jokes"),
+        "social": _SOCIAL_SECTIONS,
+        "moderation": ("reports",),
+    }[domain]
+    for section in sections:
+        if not isinstance(payload.get(section), type(state[section])):
+            raise ValueError(f"Checkpoint has a missing or invalid {section} section")
+    for section, fields in _CHECKPOINT_LISTS.get(domain, {}).items():
+        for field in fields:
+            if not isinstance(payload[section].get(field), list):
+                raise ValueError(f"Checkpoint requires a {section}.{field} list")
+    state.update({section: payload[section] for section in sections})
 
 
-def load_state() -> dict:
-    """Load and assemble all state domains, with legacy-file fallback."""
+def load_state(*, required: str | tuple[str, ...] = ()) -> dict:
+    """Load state, requiring healthy checkpoints for the selected domains."""
     return state_store.load_state(
-        state_file=STATE_FILE,
+        state_dir=STATE_DIR,
         state_filenames=STATE_FILENAMES,
         lock_dir_name=LOCKS_DIR.name,
         fcntl_module=fcntl,
-        default_state=_default_state,
+        required=required,
         normalise_state=_normalise_state,
         merge_domain_payload=_merge_domain_payload,
+    )
+
+
+def initialise_state() -> None:
+    """Create the first checkpoints for a new instance under the state locks."""
+    state_store.save_state(
+        _default_state(),
+        domains=tuple(STATE_FILENAMES),
+        state_dir=STATE_DIR,
+        state_filenames=STATE_FILENAMES,
+        lock_dir_name=LOCKS_DIR.name,
+        fcntl_module=fcntl,
+        normalise_state=_normalise_state,
+        domain_payload=_domain_payload,
+        initialise=True,
     )
 
 
@@ -306,7 +366,7 @@ def save_state(state: dict, *, domains: str | tuple[str, ...]) -> None:
     state_store.save_state(
         state,
         domains=domains,
-        state_file=STATE_FILE,
+        state_dir=STATE_DIR,
         state_filenames=STATE_FILENAMES,
         lock_dir_name=LOCKS_DIR.name,
         fcntl_module=fcntl,
@@ -329,7 +389,7 @@ def update_state(
     return state_store.update_state(
         mutator,
         domains=domains,
-        state_file=STATE_FILE,
+        state_dir=STATE_DIR,
         state_filenames=STATE_FILENAMES,
         lock_dir_name=LOCKS_DIR.name,
         fcntl_module=fcntl,
@@ -349,19 +409,7 @@ def _domain_payload(state: dict, domain: str) -> dict:
             "posted_jokes": state["posted_jokes"],
         }
     if domain == "social":
-        payload = {
-            key: state[key]
-            for key in (
-                "liked_replies",
-                "joke_requests",
-                "starter_pack_acknowledgements",
-                "repost_reviews",
-                "unfollow_history",
-                "follow_grace",
-                "follow_tracking",
-                "follow_fellows",
-            )
-        }
+        payload = {key: state[key] for key in _SOCIAL_SECTIONS}
         return social_state.encode_identifiers(payload)
     if domain == "moderation":
         return {"reports": state["reports"]}
@@ -573,6 +621,15 @@ def get_unfollowed_dids(state: dict) -> set[str]:
     return {e["did"] for e in history.get("entries", [])}
 
 
+def get_manually_excluded_dids(state: dict) -> set[str]:
+    """Return explicit exclusions independently of ordinary unfollow history."""
+    return {
+        entry["did"]
+        for entry in state.get("unfollow_history", {}).get("entries", [])
+        if entry.get("reason") == _MANUAL_BLOCK_REASON
+    }
+
+
 def record_unfollow(state: dict, did: str, reason: str = "not_following_back") -> None:
     """Record that the bot unfollowed a DID, updating the entry if it already exists."""
     history = state.setdefault("unfollow_history", {})
@@ -582,6 +639,8 @@ def record_unfollow(state: dict, did: str, reason: str = "not_following_back") -
     follow_grace["entries"] = [e for e in grace_entries if e.get("did") != did]
     for entry in entries:
         if entry["did"] == did:
+            if entry.get("reason") == _MANUAL_BLOCK_REASON:
+                return
             entry["unfollowed_at"] = int(time.time())
             entry["reason"] = reason
             return
@@ -589,12 +648,17 @@ def record_unfollow(state: dict, did: str, reason: str = "not_following_back") -
 
 
 def prune_unfollow_history(state: dict, max_entries: int = 10000) -> None:
-    """Keep only the most recent unfollow history entries to bound state file growth."""
+    """Keep manual exclusions and use remaining space for recent unfollows."""
     history = state.setdefault("unfollow_history", {})
     entries = history.setdefault("entries", [])
     if len(entries) > max_entries:
         entries.sort(key=lambda e: e.get("unfollowed_at", 0))
-        history["entries"] = entries[-max_entries:]
+        manual = get_manually_excluded_dids(state)
+        automatic_slots = max(0, max_entries - len(manual))
+        automatic = [entry for entry in entries if entry["did"] not in manual]
+        remaining = automatic[-automatic_slots:] if automatic_slots else []
+        kept = manual | {entry["did"] for entry in remaining}
+        history["entries"] = [entry for entry in entries if entry["did"] in kept]
 
 
 def get_follow_grace_dids(
@@ -663,3 +727,7 @@ def advance_follow_fellows_tag_offset(state: dict, step: int, total_tags: int) -
     ff = state.setdefault("follow_fellows", {"tag_offset": 0})
     current = int(ff.get("tag_offset", 0))
     ff["tag_offset"] = (current + step) % total_tags
+
+
+if __name__ == "__main__":
+    initialise_state()

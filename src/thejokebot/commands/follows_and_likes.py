@@ -16,16 +16,7 @@ from thejokebot.followers import IncompletePaginationError
 from thejokebot.runtime import (
     get_runtime_controls,
     login_client,
-    retry_network_call,
 )
-
-# Transitional aliases keep the existing test seam stable while the social test
-# suite is split by domain later in this phase.
-_joke_request_candidate = joke_requests.request_candidate
-_select_reply_joke = joke_requests.select_reply_joke
-_JOKE_REQUEST_MAX_PAGES = joke_requests._MAX_PAGES
-joke_denylist = joke_requests.joke_denylist
-joke_posting = joke_requests.joke_posting
 
 _SOCIAL_SUMMARY_FIELDS = (
     "follow_back_candidates",
@@ -47,92 +38,6 @@ def _social_summary_line(summary: dict, dry_run: bool) -> str:
         f"{field}={int(summary.get(field) or 0)}" for field in _SOCIAL_SUMMARY_FIELDS
     )
     return f"Social summary: {counts}, dry_run={'true' if dry_run else 'false'}."
-
-
-def reply_to_joke_requests(client, username, state, dry_run, summary=None):
-    """Delegate joke requests to their domain module."""
-    joke_requests.retry_network_call = retry_network_call
-    joke_requests.select_reply_joke = _select_reply_joke
-    joke_requests._MAX_PAGES = _JOKE_REQUEST_MAX_PAGES
-    return joke_requests.reply_to_joke_requests(
-        client, username, state, dry_run, summary
-    )
-
-
-def follow_back(
-    client,
-    dry_run: bool,
-    action_delay_seconds: float,
-    summary: dict | None = None,
-    state: dict | None = None,
-) -> set[str]:
-    """Delegate follower reconciliation to its domain module."""
-    return follow_back_processing.follow_back(
-        client,
-        dry_run,
-        action_delay_seconds,
-        summary,
-        state,
-    )
-
-
-def follow_interactors(
-    client,
-    state: dict,
-    dry_run: bool,
-    action_delay_seconds: float,
-    summary: dict | None = None,
-    *,
-    following_dids: set[str] | None = None,
-) -> int:
-    """Delegate interaction-follow processing to its domain module."""
-    return follow_interactor_processing.follow_interactors(
-        client,
-        state,
-        dry_run,
-        action_delay_seconds,
-        summary,
-        following_dids=following_dids,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Reply likes
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# Starter-pack attribution
-# ---------------------------------------------------------------------------
-
-
-def track_starter_pack_follows(
-    client, state: dict, dry_run: bool, summary: dict | None = None
-) -> int:
-    """Delegate starter-pack attribution to its domain module."""
-    starter_pack_attribution.retry_network_call = retry_network_call
-    return starter_pack_attribution.track_starter_pack_follows(
-        client, state, dry_run, summary
-    )
-
-
-def like_replies(
-    client,
-    state: dict,
-    dry_run: bool,
-    action_delay_seconds: float,
-    summary: dict | None = None,
-) -> int:
-    """Delegate interaction liking to its domain module."""
-    interaction_likes.retry_network_call = retry_network_call
-    return interaction_likes.like_replies(
-        client, state, dry_run, action_delay_seconds, summary
-    )
-
-
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
 
 
 def main() -> None:
@@ -160,8 +65,9 @@ def main() -> None:
         atproto_client.exceptions.NetworkError,
     ) as exc:
         print(f"{Fore.RED}Login failed: {exc}{Style.RESET_ALL}")
-        return
+        raise
 
+    state = bot_state.load_state(required=("posting", "social"))
     reconciled_blocks = blocks.reconcile_configured_blocks(
         client,
         dry_run=dry_run,
@@ -174,7 +80,6 @@ def main() -> None:
             f"{'s' if reconciled_blocks != 1 else ''} {action} action.{Style.RESET_ALL}"
         )
 
-    state = bot_state.load_state()
     social_summary = {
         "follow_graph": (0, set()),
         "follow_back_candidates": 0,
@@ -192,7 +97,7 @@ def main() -> None:
 
     following_dids = None
     try:
-        following_dids = follow_back(
+        following_dids = follow_back_processing.follow_back(
             client,
             dry_run,
             action_delay_seconds,
@@ -210,7 +115,7 @@ def main() -> None:
         print(f"{Fore.RED}Follow-back failed: {exc}{Style.RESET_ALL}")
 
     try:
-        followed = follow_interactors(
+        followed = follow_interactor_processing.follow_interactors(
             client,
             state,
             dry_run,
@@ -231,12 +136,12 @@ def main() -> None:
         social_summary["failed"] += 1
         print(f"{Fore.RED}Interaction-follow failed: {exc}{Style.RESET_ALL}")
 
-    attributed_follows = track_starter_pack_follows(
+    attributed_follows = starter_pack_attribution.track_starter_pack_follows(
         client, state, dry_run, social_summary
     )
 
     try:
-        replied = reply_to_joke_requests(
+        replied = joke_requests.reply_to_joke_requests(
             client, username, state, dry_run, social_summary
         )
         print(f"{Fore.GREEN}Replied to {replied} joke request(s).{Style.RESET_ALL}")
@@ -254,7 +159,7 @@ def main() -> None:
     )
 
     try:
-        liked = like_replies(
+        liked = interaction_likes.like_replies(
             client, state, dry_run, action_delay_seconds, social_summary
         )
         print(

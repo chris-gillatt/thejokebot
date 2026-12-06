@@ -5,13 +5,10 @@ import datetime as dt
 import hashlib
 import json
 import re
-import time
 
 import atproto_client.exceptions
 import requests
 
-from thejokebot import state as bot_state
-from thejokebot.follow_records import follow_account, reconcile_pending_follows
 from thejokebot.runtime import (
     get_runtime_controls,
     get_nested_value,
@@ -22,7 +19,6 @@ from thejokebot.runtime import (
 from thejokebot.followers import (
     IncompletePaginationError,
     fetch_list_member_dids,
-    fetch_paginated_data,
 )
 from thejokebot.paths import RESOURCES_DIR
 
@@ -33,7 +29,7 @@ _AT_URI_PATTERN = re.compile(r"^at://([^/]+)/([^/]+)/([^/]+)$")
 
 
 def load_starter_pack_config() -> dict:
-    """Load starter-pack config from disk with safe defaults."""
+    """Read the tracked starter-pack config and resolve optional metadata."""
     default: dict = {
         "starter_pack": {
             "enabled": False,
@@ -43,36 +39,33 @@ def load_starter_pack_config() -> dict:
             "record_key": "",
             "starter_pack_uri": "",
             "sync": {
-                "follow_list_members": True,
                 "upsert_record": True,
             },
         }
     }
 
-    if not _CONFIG_PATH.exists():
-        return default
-
     try:
         data = json.loads(_CONFIG_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        print(f"Warning: failed to read starter-pack config: {exc}")
-        return default
+        raise ValueError(f"Could not read starter-pack configuration: {exc}") from exc
 
-    if not isinstance(data, dict):
-        return default
+    starter = data.get("starter_pack") if isinstance(data, dict) else None
+    if not isinstance(starter, dict) or not isinstance(starter.get("enabled"), bool):
+        raise ValueError(
+            "Starter-pack configuration requires a boolean enabled setting"
+        )
 
-    starter = data.get("starter_pack")
-    if not isinstance(starter, dict):
-        return default
-
-    sync_value = starter.get("sync")
-    sync = sync_value if isinstance(sync_value, dict) else {}
+    sync = starter.get("sync", {})
+    if not isinstance(sync, dict) or not isinstance(
+        sync.get("upsert_record", True), bool
+    ):
+        raise ValueError("Starter-pack sync requires a boolean upsert_record setting")
     default_starter: dict = default["starter_pack"]
     default_sync: dict = default_starter["sync"]
 
     default_starter.update(
         {
-            "enabled": bool(starter.get("enabled", default_starter["enabled"])),
+            "enabled": starter["enabled"],
             "name": str(starter.get("name", default_starter["name"])).strip(),
             "description": str(
                 starter.get("description", default_starter["description"])
@@ -88,18 +81,8 @@ def load_starter_pack_config() -> dict:
             ).strip(),
         }
     )
-    default_sync.update(
-        {
-            "follow_list_members": bool(
-                sync.get(
-                    "follow_list_members",
-                    default_sync["follow_list_members"],
-                )
-            ),
-            "upsert_record": bool(
-                sync.get("upsert_record", default_sync["upsert_record"])
-            ),
-        }
+    default_sync["upsert_record"] = sync.get(
+        "upsert_record", default_sync["upsert_record"]
     )
 
     return default
@@ -331,45 +314,6 @@ def write_starter_pack_config_updates(updates: dict[str, str]) -> None:
     )
 
 
-def ensure_following_list_members(
-    client,
-    list_member_dids: set[str],
-    dry_run: bool,
-    action_delay_seconds: float,
-) -> tuple[int, int]:
-    """Follow list members not already followed. Returns (already, newly_followed)."""
-    following = fetch_paginated_data(client.get_follows, client.me.did)
-    already_following = {follow.did for follow in following}
-
-    missing = sorted(
-        did
-        for did in list_member_dids
-        if did not in already_following and did != client.me.did
-    )
-    follow_state = bot_state.load_state() if not dry_run else None
-    if follow_state is not None:
-        reconcile_pending_follows(client, follow_state)
-    if not missing:
-        print("All source-list members are already followed.")
-        return len(already_following.intersection(list_member_dids)), 0
-
-    followed_now = 0
-    for index, did in enumerate(missing, start=1):
-        masked_did = mask_sensitive(did)
-        if dry_run:
-            print(f"[DRY-RUN] Would follow list member {masked_did}")
-            followed_now += 1
-        else:
-            follow_account(client, follow_state, did, "starter_pack")
-            print(f"Followed list member {masked_did} ({index}/{len(missing)})")
-            followed_now += 1
-
-        if action_delay_seconds > 0 and index < len(missing):
-            time.sleep(action_delay_seconds)
-
-    return len(already_following.intersection(list_member_dids)), followed_now
-
-
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Create/synchronise The Joke Bot starter pack from a source list."
@@ -379,8 +323,8 @@ def _parse_args() -> argparse.Namespace:
         choices=["setup", "sync", "pull"],
         default="setup",
         help=(
-            "setup=upsert starter-pack record + sync follows, "
-            "sync=follow-only unless config enables record upsert, "
+            "setup=upsert starter-pack record, "
+            "sync=upsert starter-pack record when enabled in config, "
             "pull=fetch live name/description from Bluesky and update local config"
         ),
     )
@@ -423,8 +367,8 @@ def _handle_pull_mode(cfg, dry_run):
         return 1
 
 
-def _handle_setup_sync_mode(cfg, source_list_uri, args, dry_run, action_delay_seconds):
-    """Login, fetch list members, upsert/follow as configured. Returns exit code."""
+def _handle_setup_sync_mode(cfg, source_list_uri, args, dry_run):
+    """Validate the source list and update the pack record as configured."""
     try:
         client, _username = login_client()
         print("Authenticated successfully.")
@@ -433,32 +377,13 @@ def _handle_setup_sync_mode(cfg, source_list_uri, args, dry_run, action_delay_se
         print(f"Fetched {len(list_member_dids)} unique member DID(s) from source list.")
 
         upsert_enabled = bool(cfg.get("sync", {}).get("upsert_record", True))
-        follow_enabled = bool(cfg.get("sync", {}).get("follow_list_members", True))
-
-        starter_pack_uri = None
         if args.mode == "setup" or upsert_enabled:
             starter_pack_uri = upsert_starter_pack_record(
                 client, cfg, source_list_uri, dry_run
             )
             print(f"Starter-pack URI: {mask_sensitive(starter_pack_uri)}")
-
-        already = 0
-        followed_now = 0
-        if follow_enabled:
-            already, followed_now = ensure_following_list_members(
-                client,
-                list_member_dids,
-                dry_run=dry_run,
-                action_delay_seconds=action_delay_seconds,
-            )
-
-        print(
-            "Summary: "
-            f"list_members={len(list_member_dids)}, "
-            f"already_followed={already}, "
-            f"followed_now={followed_now}, "
-            f"starter_pack_updated={'yes' if (args.mode == 'setup' or upsert_enabled) else 'no'}."
-        )
+        else:
+            print("Starter-pack record updates are disabled for sync mode.")
         return 0
     except (
         IncompletePaginationError,
@@ -474,11 +399,13 @@ def _handle_setup_sync_mode(cfg, source_list_uri, args, dry_run, action_delay_se
 
 def main() -> int:
     args = _parse_args()
-    controls = get_runtime_controls()
-    dry_run = controls["dry_run"]
-    action_delay_seconds = controls["action_delay_seconds"]
+    dry_run = get_runtime_controls()["dry_run"]
 
-    cfg = load_starter_pack_config().get("starter_pack", {})
+    try:
+        cfg = load_starter_pack_config()["starter_pack"]
+    except ValueError as exc:
+        print(f"Starter-pack management failed: {exc}")
+        return 1
     if not cfg.get("enabled"):
         print(
             "Starter-pack integration is disabled in resources/jokebot_starter_pack.json."
@@ -496,9 +423,7 @@ def main() -> int:
         print("source_list_uri must be a valid at:// URI.")
         return 2
 
-    return _handle_setup_sync_mode(
-        cfg, source_list_uri, args, dry_run, action_delay_seconds
-    )
+    return _handle_setup_sync_mode(cfg, source_list_uri, args, dry_run)
 
 
 if __name__ == "__main__":

@@ -28,7 +28,8 @@ from thejokebot.commands import verify_latest_joke_post
 @pytest.fixture(autouse=True)
 def isolated_report_state(request, tmp_path, monkeypatch):
     if request.cls is not None and request.cls.__name__ == "ReportCommandCoverageTests":
-        monkeypatch.setattr(bot_state, "STATE_FILE", str(tmp_path / "bot_state.json"))
+        monkeypatch.setattr(bot_state, "STATE_DIR", tmp_path / "state")
+        bot_state.initialise_state()
 
 
 class DenylistCoverageTests(unittest.TestCase):
@@ -178,24 +179,12 @@ class LatestPostCoverageTests(unittest.TestCase):
 
 
 class RuntimeConfigCoverageTests(unittest.TestCase):
-    def test_extract_cron_handles_io_and_fallback(self):
+    def test_extract_cron_handles_missing_file_and_inline_comment(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "workflow.yml"
             self.assertIsNone(validate_runtime_config._extract_cron(path))
             path.write_text('on:\n  schedule:\n    - cron: "1 2 * * *" # note\n')
             self.assertEqual(validate_runtime_config._extract_cron(path), "1 2 * * *")
-
-        with mock.patch.object(
-            validate_runtime_config,
-            "_extract_cron",
-            side_effect=[None, "3 4 * * *"],
-        ) as extract:
-            cron, resolved = validate_runtime_config._extract_cron_with_fallback(
-                ".github/workflows/example.yml"
-            )
-        self.assertEqual(cron, "3 4 * * *")
-        self.assertEqual(resolved, ".github/workflows-disabled/example.yml")
-        self.assertEqual(extract.call_count, 2)
 
     def test_validate_reports_load_shape_missing_and_mismatched_schedules(self):
         with mock.patch.object(
@@ -229,10 +218,10 @@ class RuntimeConfigCoverageTests(unittest.TestCase):
             ),
             mock.patch.object(
                 validate_runtime_config,
-                "_extract_cron_with_fallback",
+                "_extract_cron",
                 side_effect=[
-                    (None, "missing"),
-                    *[("actual", "path")] * (len(schedules) - 1),
+                    None,
+                    *["actual"] * (len(schedules) - 1),
                 ],
             ),
             mock.patch.object(
@@ -563,24 +552,16 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "starter.json"
             with mock.patch.object(manage_starter_pack, "_CONFIG_PATH", path):
-                path.write_text("invalid", encoding="utf-8")
-                self.assertFalse(
-                    manage_starter_pack.load_starter_pack_config()["starter_pack"][
-                        "enabled"
-                    ]
-                )
-                path.write_text("[]", encoding="utf-8")
-                self.assertFalse(
-                    manage_starter_pack.load_starter_pack_config()["starter_pack"][
-                        "enabled"
-                    ]
-                )
-                path.write_text('{"starter_pack": []}', encoding="utf-8")
-                self.assertFalse(
-                    manage_starter_pack.load_starter_pack_config()["starter_pack"][
-                        "enabled"
-                    ]
-                )
+                for raw in (
+                    "invalid",
+                    "[]",
+                    '{"starter_pack": []}',
+                    '{"starter_pack": {"enabled": "false"}}',
+                    '{"starter_pack": {"enabled": true, "sync": {"upsert_record": "false"}}}',
+                ):
+                    path.write_text(raw, encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        manage_starter_pack.load_starter_pack_config()
                 path.write_text(
                     json.dumps(
                         {
@@ -592,7 +573,6 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
                                 "record_key": " key ",
                                 "starter_pack_uri": " at://pack ",
                                 "sync": {
-                                    "follow_list_members": False,
                                     "upsert_record": False,
                                 },
                             }
@@ -602,7 +582,24 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
                 )
                 loaded = manage_starter_pack.load_starter_pack_config()["starter_pack"]
                 self.assertEqual(loaded["name"], "Custom")
-                self.assertFalse(loaded["sync"]["follow_list_members"])
+                self.assertFalse(loaded["sync"]["upsert_record"])
+
+    def test_main_reports_unreadable_config_before_login(self):
+        with (
+            mock.patch.object(
+                manage_starter_pack,
+                "_parse_args",
+                return_value=SimpleNamespace(mode="setup"),
+            ),
+            mock.patch.object(
+                manage_starter_pack,
+                "load_starter_pack_config",
+                side_effect=ValueError("invalid config"),
+            ),
+            mock.patch.object(manage_starter_pack, "login_client") as login,
+        ):
+            self.assertEqual(manage_starter_pack.main(), 1)
+            login.assert_not_called()
 
     def test_pull_handler_updates_config_and_handles_noop_dry_run_and_error(self):
         cfg = {"name": "Old", "description": "Old"}
@@ -640,7 +637,7 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
 
     def test_setup_handler_runs_enabled_actions_and_handles_error(self):
         cfg = {
-            "sync": {"upsert_record": True, "follow_list_members": True},
+            "sync": {"upsert_record": True},
         }
         args = SimpleNamespace(mode="sync")
         with (
@@ -655,25 +652,39 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
                 "upsert_starter_pack_record",
                 return_value="at://pack",
             ),
-            mock.patch.object(
-                manage_starter_pack,
-                "ensure_following_list_members",
-                return_value=(1, 2),
-            ),
         ):
             self.assertEqual(
                 manage_starter_pack._handle_setup_sync_mode(
-                    cfg, "at://list", args, False, 0
+                    cfg, "at://list", args, False
                 ),
                 0,
             )
+
+        with (
+            mock.patch.object(
+                manage_starter_pack, "login_client", return_value=(mock.Mock(), "bot")
+            ),
+            mock.patch.object(
+                manage_starter_pack, "fetch_list_member_dids", return_value=set()
+            ),
+            mock.patch.object(
+                manage_starter_pack, "upsert_starter_pack_record"
+            ) as upsert,
+        ):
+            self.assertEqual(
+                manage_starter_pack._handle_setup_sync_mode(
+                    {"sync": {"upsert_record": False}}, "at://list", args, False
+                ),
+                0,
+            )
+            upsert.assert_not_called()
 
         with mock.patch.object(
             manage_starter_pack, "login_client", side_effect=ValueError("bad")
         ):
             self.assertEqual(
                 manage_starter_pack._handle_setup_sync_mode(
-                    cfg, "at://list", args, False, 0
+                    cfg, "at://list", args, False
                 ),
                 1,
             )
@@ -692,18 +703,14 @@ class StarterPackCommandCoverageTests(unittest.TestCase):
             mock.patch.object(
                 manage_starter_pack, "upsert_starter_pack_record"
             ) as upsert,
-            mock.patch.object(
-                manage_starter_pack, "ensure_following_list_members"
-            ) as follow,
         ):
             self.assertEqual(
                 manage_starter_pack._handle_setup_sync_mode(
-                    cfg, "at://list", args, False, 0
+                    cfg, "at://list", args, False
                 ),
                 1,
             )
             upsert.assert_not_called()
-            follow.assert_not_called()
 
     def test_main_routes_disabled_pull_invalid_and_setup_modes(self):
         controls = {"dry_run": False, "action_delay_seconds": 0}
@@ -745,7 +752,8 @@ class UnfollowCommandCoverageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "starter.json"
             list_uri = "at://did:plc:list/app.bsky.graph.list/key"
-            self.assertEqual(unfollow._load_source_list_uri(path), "")
+            with self.assertRaises(unfollow.UnfollowProtectionError):
+                unfollow._load_source_list_uri(path)
             for payload in (
                 "invalid",
                 "[]",
@@ -892,15 +900,25 @@ class SocialCommandMainCoverageTests(unittest.TestCase):
             mock.patch.object(
                 follows_and_likes.bot_state, "load_state", return_value=state
             ),
-            mock.patch.object(follows_and_likes, "follow_back"),
-            mock.patch.object(follows_and_likes, "follow_interactors", return_value=1),
+            mock.patch.object(follows_and_likes.follow_back_processing, "follow_back"),
             mock.patch.object(
-                follows_and_likes, "track_starter_pack_follows", return_value=1
+                follows_and_likes.follow_interactor_processing,
+                "follow_interactors",
+                return_value=1,
             ),
             mock.patch.object(
-                follows_and_likes, "reply_to_joke_requests", return_value=1
+                follows_and_likes.starter_pack_attribution,
+                "track_starter_pack_follows",
+                return_value=1,
+            ),
+            mock.patch.object(
+                follows_and_likes.joke_requests,
+                "reply_to_joke_requests",
+                return_value=1,
             ) as reply,
-            mock.patch.object(follows_and_likes, "like_replies", return_value=1),
+            mock.patch.object(
+                follows_and_likes.interaction_likes, "like_replies", return_value=1
+            ),
             mock.patch.object(
                 follows_and_likes.follow_interactor_processing,
                 "follow_content_creators",
@@ -931,17 +949,25 @@ class SocialCommandMainCoverageTests(unittest.TestCase):
             mock.patch.object(
                 follows_and_likes.bot_state, "load_state", return_value=state
             ),
-            mock.patch.object(follows_and_likes, "follow_back"),
-            mock.patch.object(follows_and_likes, "follow_interactors", return_value=0),
+            mock.patch.object(follows_and_likes.follow_back_processing, "follow_back"),
             mock.patch.object(
-                follows_and_likes, "track_starter_pack_follows", return_value=0
+                follows_and_likes.follow_interactor_processing,
+                "follow_interactors",
+                return_value=0,
             ),
             mock.patch.object(
-                follows_and_likes,
+                follows_and_likes.starter_pack_attribution,
+                "track_starter_pack_follows",
+                return_value=0,
+            ),
+            mock.patch.object(
+                follows_and_likes.joke_requests,
                 "reply_to_joke_requests",
                 side_effect=requests.RequestException("offline"),
             ),
-            mock.patch.object(follows_and_likes, "like_replies", return_value=0),
+            mock.patch.object(
+                follows_and_likes.interaction_likes, "like_replies", return_value=0
+            ),
             mock.patch.object(
                 follows_and_likes.follow_interactor_processing,
                 "follow_content_creators",

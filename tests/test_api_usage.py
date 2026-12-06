@@ -863,15 +863,13 @@ def test_dashboard_collector_embeds_public_report_and_surfaces_its_warning(monke
     monkeypatch.setenv("BLUESKY_USERNAME", "test.bsky.social")
     monkeypatch.setattr(collector.api_usage, "session", lambda: None)
     monkeypatch.setattr(collector, "fetch_workflow_runs", lambda *args: [])
-    monkeypatch.setattr(collector, "_load_existing", lambda: {})
-    monkeypatch.setattr(collector.bot_state, "load_state", lambda: {})
+    monkeypatch.setattr(collector.bot_state, "load_state", lambda **kwargs: {})
     monkeypatch.setattr(collector.dashboard_engagement, "load", lambda *args: {})
     monkeypatch.setattr(collector, "collect_workflow_activity", lambda *args: {})
     monkeypatch.setattr(collector, "collect_metrics", lambda *args, **kwargs: metrics)
     monkeypatch.setattr(collector.api_usage_report, "public_report", lambda: public)
     for name in (
         "_load_history_partitions",
-        "_migrate_existing_history",
         "_merge_history_partitions",
         "_collector_existing",
         "_history_from_collection",

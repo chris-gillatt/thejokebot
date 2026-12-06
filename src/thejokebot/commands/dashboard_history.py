@@ -197,7 +197,7 @@ def _merge_history_records(partition: dict, family: str, records: list[dict]) ->
     )
 
 
-def _migrate_existing_history(existing: dict | None) -> dict[str, dict]:
+def _partition_metrics(existing: dict | None) -> dict[str, dict]:
     partitions: dict[str, dict] = {}
 
     def merge(month: str, family: str, record: dict) -> None:
@@ -221,7 +221,7 @@ def _migrate_existing_history(existing: dict | None) -> dict[str, dict]:
 def _history_from_collection(
     metrics: dict, workflow_runs: list[dict]
 ) -> dict[str, dict]:
-    partitions = _migrate_existing_history(metrics)
+    partitions = _partition_metrics(metrics)
 
     def merge(month: str, family: str, record: dict) -> None:
         partition = partitions.setdefault(month, _empty_history_partition(month))
@@ -547,7 +547,6 @@ def _write_history(
 
 
 def _collector_existing(
-    existing: dict | None,
     partitions: dict[str, dict],
     now: datetime,
     history_dir: Path = HISTORY_DIR,
@@ -578,7 +577,7 @@ def _collector_existing(
         if datetime.fromisoformat(item["created_at"].replace("Z", _UTC_OFFSET))
         >= cutoff
     ]
-    metadata = (existing or {}).get("workflow_activity", {})
+    metadata = {}
     collector_path = history_dir / "collector.json"
     if collector_path.exists():
         with collector_path.open(encoding="utf-8") as collector_file:

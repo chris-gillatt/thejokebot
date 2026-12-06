@@ -12,7 +12,7 @@ from thejokebot.commands import unfollow
 
 @pytest.fixture
 def social_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "STATE_FILE", str(tmp_path / "bot_state.json"))
+    monkeypatch.setattr(state, "STATE_DIR", tmp_path / "state")
     monkeypatch.setattr(unfollow, "retry_network_call", lambda fn, description: fn())
     state.save_state(state._default_state(), domains="social")
     return tmp_path / "state" / "social_state.json"

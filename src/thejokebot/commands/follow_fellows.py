@@ -175,7 +175,7 @@ def main():
     if action_delay_seconds > 0:
         print(f"Action delay enabled: {action_delay_seconds:.2f}s between actions.")
 
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="social")
     if not dry_run:
         reconcile_pending_follows(client, state)
     unfollowed_dids = bot_state.get_unfollowed_dids(state)

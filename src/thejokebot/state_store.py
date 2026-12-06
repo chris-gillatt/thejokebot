@@ -22,20 +22,19 @@ class StateReadError(RuntimeError):
         super().__init__(f"Could not read selected state domain(s): {details}")
 
 
-def _state_files(state_file: str, state_filenames: dict[str, str]) -> dict[str, str]:
-    state_directory = Path(state_file).resolve().parent / "state"
+def _state_files(state_dir: Path, state_filenames: dict[str, str]) -> dict[str, str]:
     return {
-        domain: str(state_directory / filename)
+        domain: str(state_dir / filename)
         for domain, filename in state_filenames.items()
     }
 
 
 def _lock_files(
-    state_file: str,
+    state_dir: Path,
     state_filenames: dict[str, str],
     lock_dir_name: str,
 ) -> dict[str, str]:
-    lock_directory = Path(state_file).resolve().parent / lock_dir_name
+    lock_directory = state_dir.parent / lock_dir_name
     return {
         domain: str(lock_directory / f"{filename}.lock")
         for domain, filename in state_filenames.items()
@@ -77,43 +76,32 @@ def _state_locks(
 
 def _load_state_unlocked(
     *,
-    state_file: str,
     state_files: dict[str, str],
     normalise_state: Callable[[dict], dict],
     merge_domain_payload: Callable[[dict, str, dict], None],
 ) -> tuple[dict, StateReadFailures]:
-    legacy_state: dict = {}
-    legacy_failure: tuple[str, Exception] | None = None
-    if os.path.exists(state_file):
-        try:
-            with open(state_file, encoding="utf-8") as state_handle:
-                legacy_state = json.load(state_handle)
-        except (json.JSONDecodeError, OSError) as exc:
-            legacy_failure = (state_file, exc)
-
-    state = normalise_state(legacy_state)
+    state = normalise_state({})
     failures: StateReadFailures = {}
     for domain, domain_file_path in state_files.items():
-        if not os.path.exists(domain_file_path):
-            if legacy_failure is not None:
-                failures[domain] = legacy_failure
-            continue
-
         try:
             with open(domain_file_path, encoding="utf-8") as state_handle:
                 payload = json.load(state_handle)
-        except (json.JSONDecodeError, OSError) as exc:
+            merge_domain_payload(state, domain, payload)
+        except (OSError, ValueError) as exc:
             failures[domain] = (domain_file_path, exc)
-            continue
-
-        merge_domain_payload(state, domain, payload)
 
     return normalise_state(state), failures
 
 
-def _warn_state_read_failures(failures: StateReadFailures) -> None:
+def _check_state_read(failures: StateReadFailures, required: tuple[str, ...]) -> None:
+    selected_failures = {
+        domain: failures[domain] for domain in required if domain in failures
+    }
+    if selected_failures:
+        raise StateReadError(selected_failures)
     for domain, (path, error) in sorted(failures.items()):
-        print(f"Warning: could not read {domain} state from {path}: {error}")
+        if not isinstance(error, FileNotFoundError):
+            print(f"Warning: could not read {domain} state from {path}: {error}")
 
 
 def _save_domain_unlocked(
@@ -137,33 +125,27 @@ def _save_domain_unlocked(
 
 def load_state(
     *,
-    state_file: str,
+    state_dir: Path,
     state_filenames: dict[str, str],
     lock_dir_name: str,
     fcntl_module: Any,
-    default_state: Callable[[], dict],
+    required: str | tuple[str, ...],
     normalise_state: Callable[[dict], dict],
     merge_domain_payload: Callable[[dict, str, dict], None],
 ) -> dict:
-    domains = tuple(state_filenames)
-    try:
-        with _state_locks(
-            domains,
-            exclusive=False,
-            lock_files=_lock_files(state_file, state_filenames, lock_dir_name),
-            fcntl_module=fcntl_module,
-        ):
-            state, failures = _load_state_unlocked(
-                state_file=state_file,
-                state_files=_state_files(state_file, state_filenames),
-                normalise_state=normalise_state,
-                merge_domain_payload=merge_domain_payload,
-            )
-    except OSError as exc:
-        print(f"Warning: could not read bot state; starting with empty state: {exc}")
-        return default_state()
-
-    _warn_state_read_failures(failures)
+    selected = _normalise_domains(required, state_filenames)
+    with _state_locks(
+        tuple(state_filenames),
+        exclusive=False,
+        lock_files=_lock_files(state_dir, state_filenames, lock_dir_name),
+        fcntl_module=fcntl_module,
+    ):
+        state, failures = _load_state_unlocked(
+            state_files=_state_files(state_dir, state_filenames),
+            normalise_state=normalise_state,
+            merge_domain_payload=merge_domain_payload,
+        )
+    _check_state_read(failures, selected)
     return state
 
 
@@ -171,21 +153,26 @@ def save_state(
     state: dict,
     *,
     domains: str | tuple[str, ...],
-    state_file: str,
+    state_dir: Path,
     state_filenames: dict[str, str],
     lock_dir_name: str,
     fcntl_module: Any,
     normalise_state: Callable[[dict], dict],
     domain_payload: Callable[[dict, str], dict],
+    initialise: bool = False,
 ) -> None:
     selected = _normalise_domains(domains, state_filenames)
     with _state_locks(
         selected,
         exclusive=True,
-        lock_files=_lock_files(state_file, state_filenames, lock_dir_name),
+        lock_files=_lock_files(state_dir, state_filenames, lock_dir_name),
         fcntl_module=fcntl_module,
     ):
-        state_files = _state_files(state_file, state_filenames)
+        state_files = _state_files(state_dir, state_filenames)
+        if initialise and any(Path(path).exists() for path in state_files.values()):
+            raise FileExistsError(
+                "Operational state already exists; initialise only a new instance"
+            )
         for domain in selected:
             _save_domain_unlocked(
                 state=state,
@@ -200,7 +187,7 @@ def update_state(
     mutator: Callable[[dict], T],
     *,
     domains: str | tuple[str, ...],
-    state_file: str,
+    state_dir: Path,
     state_filenames: dict[str, str],
     lock_dir_name: str,
     fcntl_module: Any,
@@ -212,22 +199,16 @@ def update_state(
     with _state_locks(
         selected,
         exclusive=True,
-        lock_files=_lock_files(state_file, state_filenames, lock_dir_name),
+        lock_files=_lock_files(state_dir, state_filenames, lock_dir_name),
         fcntl_module=fcntl_module,
     ):
-        state_files = _state_files(state_file, state_filenames)
+        state_files = _state_files(state_dir, state_filenames)
         state, failures = _load_state_unlocked(
-            state_file=state_file,
             state_files=state_files,
             normalise_state=normalise_state,
             merge_domain_payload=merge_domain_payload,
         )
-        selected_failures = {
-            domain: failures[domain] for domain in selected if domain in failures
-        }
-        if selected_failures:
-            raise StateReadError(selected_failures)
-        _warn_state_read_failures(failures)
+        _check_state_read(failures, selected)
 
         result = mutator(state)
         for domain in selected:

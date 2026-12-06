@@ -152,7 +152,7 @@ def follow_account(client, state: dict | None, did: str, source: str) -> bool:
         raise ValueError(f"Unknown follow source: {source}")
 
     if state is None:
-        state = bot_state.load_state()
+        state = bot_state.load_state(required="social")
     intent = bot_state.update_state(
         lambda latest: _prepare_intent(latest, repo_did, did, source),
         domains="social",
@@ -196,7 +196,7 @@ def follow_account(client, state: dict | None, did: str, source: str) -> bool:
 
 def reconcile_pending_follows(client, state: dict) -> None:
     """Confirm accepted follow writes whose local checkpoint did not complete."""
-    latest = bot_state.load_state()
+    latest = bot_state.load_state(required="social")
     pending = copy.deepcopy(
         latest.get("follow_tracking", {}).get("pending_follows", {})
     )

@@ -381,7 +381,7 @@ def main() -> None:
     )
     payload = json.loads(proposals_path.read_text()) if proposals_path.exists() else {}
     proposals = payload.get("proposals", [])
-    state = bot_state.load_state()
+    state = bot_state.load_state(required="moderation")
     if proposals:
         report_transactions.enqueue_proposals(state, proposals)
     pending = dict(report_transactions.pending_proposals(state))

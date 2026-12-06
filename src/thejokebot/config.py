@@ -546,61 +546,21 @@ def _validate_config(payload):
     return cfg
 
 
-def _load_from_file(config_path):
-    if not config_path.exists():
-        return copy.deepcopy(_DEFAULT_CONFIG)
-
-    try:
-        payload = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(
-            f"Warning: failed to read runtime config at {config_path}: {exc}. "
-            "Using built-in defaults."
-        )
-        return copy.deepcopy(_DEFAULT_CONFIG)
-
-    merged = _deep_merge(_DEFAULT_CONFIG, payload)
-    try:
-        return _validate_config(merged)
-    except ValueError as exc:
-        print(
-            f"Warning: invalid runtime config at {config_path}: {exc}. "
-            "Using built-in defaults."
-        )
-        return copy.deepcopy(_DEFAULT_CONFIG)
-
-
-def load_runtime_config(config_path=None, strict=False):
-    path = config_path or _CONFIG_PATH
-    path = Path(path)
-
-    if not path.exists():
-        if strict:
-            raise FileNotFoundError(f"Runtime config file not found: {path}")
-        return copy.deepcopy(_DEFAULT_CONFIG)
-
+def load_runtime_config(config_path=None):
+    path = Path(config_path or _CONFIG_PATH)
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Runtime config file not found: {path}") from None
     except (OSError, ValueError) as exc:
-        if strict:
-            raise ValueError(f"Failed to read runtime config at {path}: {exc}") from exc
-        print(
-            f"Warning: failed to read runtime config at {path}: {exc}. "
-            "Using built-in defaults."
-        )
-        return copy.deepcopy(_DEFAULT_CONFIG)
+        raise ValueError(f"Failed to read runtime config at {path}: {exc}") from exc
 
-    merged = _deep_merge(_DEFAULT_CONFIG, payload)
     try:
-        return _validate_config(merged)
-    except ValueError as exc:
-        if strict:
-            raise ValueError(f"Invalid runtime config at {path}: {exc}") from exc
-        print(
-            f"Warning: invalid runtime config at {path}: {exc}. "
-            "Using built-in defaults."
-        )
-        return copy.deepcopy(_DEFAULT_CONFIG)
+        if not isinstance(payload, dict):
+            raise ValueError("Runtime config must be a JSON object.")
+        return _validate_config(_deep_merge(_DEFAULT_CONFIG, payload))
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise ValueError(f"Invalid runtime config at {path}: {exc}") from exc
 
 
 def clear_runtime_config_cache():
@@ -611,7 +571,7 @@ def clear_runtime_config_cache():
 def get_runtime_config():
     global _cached_runtime_config
     if _cached_runtime_config is None:
-        _cached_runtime_config = load_runtime_config(strict=False)
+        _cached_runtime_config = load_runtime_config()
     return copy.deepcopy(_cached_runtime_config)
 
 

@@ -20,8 +20,8 @@ PROPOSAL = {
 
 @pytest.fixture
 def moderation_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "STATE_FILE", str(tmp_path / "bot_state.json"))
-    state.save_state(state._default_state(), domains="moderation")
+    monkeypatch.setattr(state, "STATE_DIR", tmp_path / "state")
+    state.save_state(state._default_state(), domains=("posting", "moderation"))
     monkeypatch.setattr(
         process_reports, "retry_network_call", lambda fn, description, **kwargs: fn()
     )

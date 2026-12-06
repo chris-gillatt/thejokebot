@@ -27,7 +27,7 @@ from thejokebot.commands import follow_back as follow_back_processing
 from thejokebot.commands import follow_interactors as follow_interactor_processing
 from thejokebot.commands import follow_fellows as bluesky_follow_fellows
 from thejokebot.commands import follows_and_likes as bluesky_follows_and_likes
-from thejokebot.commands import interaction_likes
+from thejokebot.commands import interaction_likes, joke_requests
 from thejokebot import moderation_state
 from thejokebot import social_state
 from thejokebot import providers as joke_providers
@@ -203,7 +203,7 @@ class RuntimeConfigTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "min_follow_target must be"):
-                runtime_config.load_runtime_config(config_path, strict=True)
+                runtime_config.load_runtime_config(config_path)
 
     def test_runtime_unfollow_ignorable_handles_override_built_in_defaults(self):
         runtime_handles = ["runtime-only.bsky.social"]
@@ -216,7 +216,7 @@ class RuntimeConfigTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            config = runtime_config.load_runtime_config(config_path, strict=True)
+            config = runtime_config.load_runtime_config(config_path)
 
         self.assertEqual(
             config["unfollow"]["default_ignorable_handles"], runtime_handles
@@ -264,11 +264,11 @@ class RuntimeConfigTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            config = runtime_config.load_runtime_config(config_path, strict=True)
+            config = runtime_config.load_runtime_config(config_path)
 
         self.assertEqual(config["unfollow"]["max_actions"], 480)
 
-    def test_runtime_config_invalid_values_fall_back_to_defaults(self):
+    def test_runtime_config_invalid_values_stop_the_runtime(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             config_path = pathlib.Path(temp_dir) / "runtime-invalid.json"
             config_path.write_text(
@@ -284,17 +284,14 @@ class RuntimeConfigTests(unittest.TestCase):
 
             with mock.patch("thejokebot.config._CONFIG_PATH", config_path):
                 runtime_config.clear_runtime_config_cache()
-                config = runtime_config.get_runtime_config()
-
-        self.assertEqual(
-            config["posting"]["hashtags"], ["#jokes", "#dadjoke", "#funny"]
-        )
+                with self.assertRaisesRegex(ValueError, "Invalid runtime config"):
+                    runtime_config.get_runtime_config()
 
     def test_load_runtime_config_strict_raises_on_missing_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             missing_path = pathlib.Path(temp_dir) / "missing.json"
             with self.assertRaises(FileNotFoundError):
-                runtime_config.load_runtime_config(missing_path, strict=True)
+                runtime_config.load_runtime_config(missing_path)
 
     def test_load_runtime_config_strict_raises_on_invalid_data(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -305,7 +302,7 @@ class RuntimeConfigTests(unittest.TestCase):
             )
 
             with self.assertRaises(ValueError):
-                runtime_config.load_runtime_config(config_path, strict=True)
+                runtime_config.load_runtime_config(config_path)
 
     def test_load_runtime_config_strict_raises_on_invalid_posting_tag_pool_type(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -316,7 +313,7 @@ class RuntimeConfigTests(unittest.TestCase):
             )
 
             with self.assertRaises(ValueError):
-                runtime_config.load_runtime_config(config_path, strict=True)
+                runtime_config.load_runtime_config(config_path)
 
     def test_validate_config_normalises_posting_tag_pool(self):
         cfg = runtime_config._validate_config(
@@ -1503,17 +1500,14 @@ class UnfollowIgnoreValidationTests(unittest.TestCase):
         save_state.assert_not_called()
         client.unfollow.assert_not_called()
 
-    def test_load_source_list_uri_returns_empty_when_file_missing(self):
+    def test_load_source_list_uri_requires_config_file(self):
         missing_path = pathlib.Path("/tmp/does-not-exist-jokebot-starter-pack.json")
-        self.assertEqual(
-            bluesky_unfollow._load_source_list_uri(config_path=missing_path), ""
-        )
+        with self.assertRaises(bluesky_unfollow.UnfollowProtectionError):
+            bluesky_unfollow._load_source_list_uri(config_path=missing_path)
 
     def test_extract_list_member_did_supports_string_and_object_subject(self):
-        did_str = bluesky_unfollow._extract_list_member_did({"subject": "did:plc:abc"})
-        did_obj = bluesky_unfollow._extract_list_member_did(
-            {"subject": {"did": "did:plc:def"}}
-        )
+        did_str = extract_list_member_did({"subject": "did:plc:abc"})
+        did_obj = extract_list_member_did({"subject": {"did": "did:plc:def"}})
         self.assertEqual(did_str, "did:plc:abc")
         self.assertEqual(did_obj, "did:plc:def")
 
@@ -1590,15 +1584,17 @@ class UnfollowIgnoreValidationTests(unittest.TestCase):
 
 
 class StarterPackManagerTests(unittest.TestCase):
-    def test_load_starter_pack_config_defaults_when_missing(self):
-        with mock.patch(
-            "thejokebot.commands.manage_starter_pack._CONFIG_PATH",
-            pathlib.Path("/tmp/does-not-exist-jokebot-starter-pack-config.json"),
+    def test_load_starter_pack_config_reports_missing_file(self):
+        with (
+            mock.patch(
+                "thejokebot.commands.manage_starter_pack._CONFIG_PATH",
+                pathlib.Path("/tmp/does-not-exist-jokebot-starter-pack-config.json"),
+            ),
+            self.assertRaisesRegex(
+                ValueError, "Could not read starter-pack configuration"
+            ),
         ):
-            cfg = bluesky_manage_starter_pack.load_starter_pack_config()
-
-        self.assertIn("starter_pack", cfg)
-        self.assertFalse(cfg["starter_pack"]["enabled"])
+            bluesky_manage_starter_pack.load_starter_pack_config()
 
     def test_extract_list_member_did_from_subject_forms(self):
         self.assertEqual(
@@ -1919,7 +1915,7 @@ class StarterPackManagerTests(unittest.TestCase):
                 "source_list_uri": "at://x",
                 "record_key": "",
                 "starter_pack_uri": "at://y",
-                "sync": {"follow_list_members": True, "upsert_record": True},
+                "sync": {"upsert_record": True},
             }
         }
         with tempfile.NamedTemporaryFile(
@@ -3382,23 +3378,6 @@ class StarterPackAttributionTests(unittest.TestCase):
         self.assertEqual(count, 0)
         self.assertEqual(state, before)
 
-    def test_orchestrator_delegates_starter_pack_attribution(self):
-        client = mock.Mock()
-        state = bot_state._default_state()
-        summary = {}
-
-        with mock.patch.object(
-            starter_pack_attribution,
-            "track_starter_pack_follows",
-            return_value=3,
-        ) as track:
-            count = bluesky_follows_and_likes.track_starter_pack_follows(
-                client, state, dry_run=True, summary=summary
-            )
-
-        self.assertEqual(count, 3)
-        track.assert_called_once_with(client, state, True, summary)
-
 
 class LikeRepliesTests(unittest.TestCase):
     @staticmethod
@@ -3551,27 +3530,6 @@ class LikeRepliesTests(unittest.TestCase):
 
         self.assertEqual(liked_count, 0)
         self.assertEqual(len(bot_state.get_liked_reply_uris(state)), 0)
-
-    def test_orchestrator_delegates_interaction_likes(self):
-        client = mock.Mock()
-        state = bot_state._default_state()
-        summary = {}
-
-        with mock.patch.object(
-            interaction_likes,
-            "like_replies",
-            return_value=2,
-        ) as like:
-            count = bluesky_follows_and_likes.like_replies(
-                client,
-                state,
-                dry_run=True,
-                action_delay_seconds=1.5,
-                summary=summary,
-            )
-
-        self.assertEqual(count, 2)
-        like.assert_called_once_with(client, state, True, 1.5, summary)
 
     def test_live_like_is_persisted_and_delayed(self):
         state = bot_state._default_state()
@@ -3759,7 +3717,7 @@ class JokeRequestReplyTests(unittest.TestCase):
             with self.subTest(indexed_at=indexed_at):
                 notification = self._notification(indexed_at=indexed_at)
                 self.assertIsNone(
-                    bluesky_follows_and_likes._joke_request_candidate(
+                    joke_requests.request_candidate(
                         notification, "thejokebot.bsky.social", set(), 0
                     )
                 )
@@ -3767,7 +3725,7 @@ class JokeRequestReplyTests(unittest.TestCase):
     def test_candidate_requires_explicit_tag_for_reply_notification(self):
         notification = self._notification(reason="reply", text="joke please")
 
-        candidate = bluesky_follows_and_likes._joke_request_candidate(
+        candidate = joke_requests.request_candidate(
             notification,
             "thejokebot.bsky.social",
             set(),
@@ -3793,7 +3751,7 @@ class JokeRequestReplyTests(unittest.TestCase):
         for text in accepted:
             with self.subTest(text=text):
                 self.assertIsNotNone(
-                    bluesky_follows_and_likes._joke_request_candidate(
+                    joke_requests.request_candidate(
                         self._notification(text=text),
                         "thejokebot.bsky.social",
                         set(),
@@ -3803,7 +3761,7 @@ class JokeRequestReplyTests(unittest.TestCase):
         for text in rejected:
             with self.subTest(text=text):
                 self.assertIsNone(
-                    bluesky_follows_and_likes._joke_request_candidate(
+                    joke_requests.request_candidate(
                         self._notification(text=text),
                         "thejokebot.bsky.social",
                         set(),
@@ -3845,15 +3803,15 @@ class JokeRequestReplyTests(unittest.TestCase):
         )
 
         with mock.patch(
-            "thejokebot.commands.follows_and_likes.retry_network_call",
+            "thejokebot.commands.joke_requests.retry_network_call",
             side_effect=lambda fn, description, **kwargs: fn(),
         ):
             with mock.patch(
-                "thejokebot.commands.follows_and_likes._select_reply_joke",
+                "thejokebot.commands.joke_requests.select_reply_joke",
                 return_value=selection,
             ):
                 with mock.patch("thejokebot.state.save_state"):
-                    count = bluesky_follows_and_likes.reply_to_joke_requests(
+                    count = joke_requests.reply_to_joke_requests(
                         client,
                         "thejokebot.bsky.social",
                         state,
@@ -3885,12 +3843,12 @@ class JokeRequestReplyTests(unittest.TestCase):
         client.send_post.reset_mock()
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch("thejokebot.state.save_state") as second_save_state,
         ):
-            second_count = bluesky_follows_and_likes.reply_to_joke_requests(
+            second_count = joke_requests.reply_to_joke_requests(
                 client,
                 "thejokebot.bsky.social",
                 state,
@@ -3904,7 +3862,7 @@ class JokeRequestReplyTests(unittest.TestCase):
     def test_report_request_is_not_answered(self):
         notification = self._notification(text="tell me a joke #report")
 
-        candidate = bluesky_follows_and_likes._joke_request_candidate(
+        candidate = joke_requests.request_candidate(
             notification,
             "thejokebot.bsky.social",
             set(),
@@ -3925,7 +3883,7 @@ class JokeRequestReplyTests(unittest.TestCase):
         for notification in cases:
             with self.subTest(notification=notification):
                 self.assertIsNone(
-                    bluesky_follows_and_likes._joke_request_candidate(
+                    joke_requests.request_candidate(
                         notification,
                         "thejokebot.bsky.social",
                         set(),
@@ -3933,7 +3891,7 @@ class JokeRequestReplyTests(unittest.TestCase):
                     )
                 )
 
-    def test_select_reply_joke_uses_jokebook_without_main_post_deduplication(self):
+    def testselect_reply_joke_uses_jokebook_without_main_post_deduplication(self):
         state = bot_state._default_state()
         state["posted_jokes"] = [
             {"ts": time.time(), "b64": "recent", "provider": "jokeapi"}
@@ -3941,22 +3899,22 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch.object(
-                bluesky_follows_and_likes.joke_denylist,
+                joke_requests.joke_denylist,
                 "load_denylist",
                 return_value={},
             ),
             mock.patch.object(
-                bluesky_follows_and_likes.joke_denylist,
+                joke_requests.joke_denylist,
                 "get_denylisted_b64s",
                 return_value={"blocked"},
             ),
             mock.patch.object(
-                bluesky_follows_and_likes.joke_posting,
+                joke_requests.joke_posting,
                 "pick_joke",
                 return_value=("Fresh joke", "encoded"),
             ) as pick_joke,
         ):
-            result = bluesky_follows_and_likes._select_reply_joke(state)
+            result = joke_requests.select_reply_joke(state)
 
         self.assertEqual(
             result[:5],
@@ -3971,28 +3929,28 @@ class JokeRequestReplyTests(unittest.TestCase):
         self.assertEqual(pick_joke.call_args.args[0], {"blocked"})
         self.assertEqual(pick_joke.call_args.args[1], "jokebot_jokebook")
 
-    def test_select_reply_joke_fails_closed_after_jokebook_exhaustion(self):
+    def testselect_reply_joke_fails_closed_after_jokebook_exhaustion(self):
         state = bot_state._default_state()
 
         with (
             mock.patch.object(
-                bluesky_follows_and_likes.joke_denylist,
+                joke_requests.joke_denylist,
                 "load_denylist",
                 return_value={},
             ),
             mock.patch.object(
-                bluesky_follows_and_likes.joke_denylist,
+                joke_requests.joke_denylist,
                 "get_denylisted_b64s",
                 return_value=set(),
             ),
             mock.patch.object(
-                bluesky_follows_and_likes.joke_posting,
+                joke_requests.joke_posting,
                 "pick_joke",
                 side_effect=ValueError("no eligible joke"),
             ),
         ):
             with self.assertRaisesRegex(ValueError, "No suitable joke"):
-                bluesky_follows_and_likes._select_reply_joke(state)
+                joke_requests.select_reply_joke(state)
 
     def test_dry_run_obeys_reply_cap_without_mutating_state(self):
         notifications = [
@@ -4008,12 +3966,12 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch("thejokebot.state.save_state") as save_state,
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=True
             )
 
@@ -4034,10 +3992,10 @@ class JokeRequestReplyTests(unittest.TestCase):
         )
         state = bot_state._default_state()
         with mock.patch(
-            "thejokebot.commands.follows_and_likes.retry_network_call",
+            "thejokebot.commands.joke_requests.retry_network_call",
             side_effect=lambda fn, description, **kwargs: fn(),
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=True
             )
 
@@ -4066,16 +4024,16 @@ class JokeRequestReplyTests(unittest.TestCase):
         ]
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch(
-                "thejokebot.commands.follows_and_likes._select_reply_joke",
+                "thejokebot.commands.joke_requests.select_reply_joke",
                 side_effect=selections,
             ),
             mock.patch("thejokebot.state.save_state"),
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4112,16 +4070,16 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch(
-                "thejokebot.commands.follows_and_likes._select_reply_joke",
+                "thejokebot.commands.joke_requests.select_reply_joke",
                 return_value=selection,
             ),
             self.assertRaises(requests.RequestException),
         ):
-            bluesky_follows_and_likes.reply_to_joke_requests(
+            joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4147,13 +4105,13 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes._select_reply_joke",
+                "thejokebot.commands.joke_requests.select_reply_joke",
                 return_value=selection,
             ),
             mock.patch("thejokebot.state.save_state"),
             self.assertRaises(requests.RequestException),
         ):
-            bluesky_follows_and_likes.reply_to_joke_requests(
+            joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4165,7 +4123,7 @@ class JokeRequestReplyTests(unittest.TestCase):
             )
         ]
         with mock.patch("thejokebot.state.save_state"):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
         self.assertEqual(count, 0)
@@ -4184,7 +4142,7 @@ class JokeRequestReplyTests(unittest.TestCase):
         )
         state = bot_state._default_state()
         with self.assertRaisesRegex(ValueError, "Could not verify"):
-            bluesky_follows_and_likes.reply_to_joke_requests(
+            joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
         client.send_post.assert_not_called()
@@ -4208,12 +4166,12 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch("thejokebot.state.save_state") as save_state,
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4232,7 +4190,7 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch("thejokebot.state.save_state") as save_state,
@@ -4240,7 +4198,7 @@ class JokeRequestReplyTests(unittest.TestCase):
                 "thejokebot.commands.joke_requests.time.time", return_value=1234.5
             ),
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4264,7 +4222,7 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
             mock.patch(
@@ -4273,7 +4231,7 @@ class JokeRequestReplyTests(unittest.TestCase):
             ),
             mock.patch("thejokebot.state.save_state"),
         ):
-            count = bluesky_follows_and_likes.reply_to_joke_requests(
+            count = joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=True
             )
 
@@ -4287,16 +4245,14 @@ class JokeRequestReplyTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "thejokebot.commands.follows_and_likes.retry_network_call",
+                "thejokebot.commands.joke_requests.retry_network_call",
                 side_effect=lambda fn, description, **kwargs: fn(),
             ),
-            mock.patch(
-                "thejokebot.commands.follows_and_likes._JOKE_REQUEST_MAX_PAGES", 2
-            ),
+            mock.patch("thejokebot.commands.joke_requests._MAX_PAGES", 2),
             mock.patch("thejokebot.state.save_state") as save_state,
             self.assertRaisesRegex(ValueError, "page limit"),
         ):
-            bluesky_follows_and_likes.reply_to_joke_requests(
+            joke_requests.reply_to_joke_requests(
                 client, "thejokebot.bsky.social", state, dry_run=False
             )
 
@@ -4471,7 +4427,7 @@ class BlockReconciliationTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "invalid block policy"):
                             bluesky_follows_and_likes.main()
 
-        load_state.assert_not_called()
+        load_state.assert_called_once_with(required=("posting", "social"))
 
 
 class FollowBackTests(unittest.TestCase):
@@ -4501,24 +4457,6 @@ class FollowBackTests(unittest.TestCase):
         self.assertEqual(attempted_dids, {"did:plc:first", "did:plc:second"})
         self.assertEqual(summary, {"follow_back_added": 1, "failed": 1})
         sleep.assert_called_once_with(1)
-
-    def test_social_command_delegates_follow_back(self):
-        client = mock.Mock()
-        state = {}
-        summary = {}
-
-        with mock.patch.object(
-            bluesky_follows_and_likes.follow_back_processing, "follow_back"
-        ) as delegate:
-            bluesky_follows_and_likes.follow_back(
-                client,
-                dry_run=True,
-                action_delay_seconds=2,
-                summary=summary,
-                state=state,
-            )
-
-        delegate.assert_called_once_with(client, True, 2, summary, state)
 
     def test_follow_back_uses_extended_graph_pagination_limits(self):
         client = mock.Mock()
@@ -4762,29 +4700,6 @@ class FollowInteractorsTests(unittest.TestCase):
             profiles=[SimpleNamespace(did=did, viewer={}) for did in actors]
         )
 
-    def test_social_command_delegates_interaction_follow_processing(self):
-        client = mock.Mock()
-        state = bot_state._default_state()
-        summary = {}
-
-        with mock.patch(
-            "thejokebot.commands.follows_and_likes."
-            "follow_interactor_processing.follow_interactors",
-            return_value=2,
-        ) as extracted_follow_interactors:
-            result = bluesky_follows_and_likes.follow_interactors(
-                client,
-                state,
-                dry_run=True,
-                action_delay_seconds=1.5,
-                summary=summary,
-            )
-
-        self.assertEqual(result, 2)
-        extracted_follow_interactors.assert_called_once_with(
-            client, state, True, 1.5, summary, following_dids=None
-        )
-
     def test_notification_helpers_ignore_irrelevant_and_invalid_entries(self):
         interactor_dids = set()
         notifications = [
@@ -4800,18 +4715,19 @@ class FollowInteractorsTests(unittest.TestCase):
         self.assertFalse(should_stop)
         self.assertEqual(interactor_dids, {"did:plc:invalid", "did:plc:new"})
 
-    def test_notification_collection_returns_partial_result_on_network_error(self):
+    def test_notification_collection_propagates_network_error(self):
         client = mock.Mock()
 
-        with mock.patch(
-            "thejokebot.commands.follow_interactors.retry_network_call",
-            side_effect=requests.RequestException("unavailable"),
+        with (
+            mock.patch(
+                "thejokebot.commands.follow_interactors.retry_network_call",
+                side_effect=requests.RequestException("unavailable"),
+            ),
+            self.assertRaisesRegex(requests.RequestException, "unavailable"),
         ):
-            result = follow_interactor_processing._collect_interactor_dids(
+            follow_interactor_processing._collect_interactor_dids(
                 client, "did:plc:bot", 0
             )
-
-        self.assertEqual(result, set())
 
     def test_follow_list_continues_after_failure_and_applies_delay(self):
         client = mock.Mock()
@@ -6206,123 +6122,7 @@ class JokeRetryChainTests(unittest.TestCase):
         )
 
 
-class StarterPackFollowSyncTests(unittest.TestCase):
-    """Tests for ensure_following_list_members (CS-9 coverage gap)."""
-
-    def test_follows_member_not_yet_followed(self):
-        client = mock.Mock()
-        client.me.did = "did:plc:bot"
-        state_snapshot = {}
-
-        with mock.patch(
-            "thejokebot.commands.manage_starter_pack.fetch_paginated_data",
-            return_value=[SimpleNamespace(did="did:plc:a")],
-        ):
-            with (
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.bot_state.load_state",
-                    return_value=state_snapshot,
-                ),
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.reconcile_pending_follows"
-                ),
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.follow_account"
-                ) as follow_account,
-            ):
-                already, followed = (
-                    bluesky_manage_starter_pack.ensure_following_list_members(
-                        client,
-                        {"did:plc:a", "did:plc:b"},
-                        dry_run=False,
-                        action_delay_seconds=0,
-                    )
-                )
-
-        self.assertEqual(followed, 1)
-        follow_account.assert_called_once_with(
-            client, state_snapshot, "did:plc:b", "starter_pack"
-        )
-        client.follow.assert_not_called()
-
-    def test_dry_run_does_not_call_follow(self):
-        client = mock.Mock()
-        client.me.did = "did:plc:bot"
-
-        with mock.patch(
-            "thejokebot.commands.manage_starter_pack.fetch_paginated_data",
-            return_value=[],
-        ):
-            _, followed = bluesky_manage_starter_pack.ensure_following_list_members(
-                client,
-                {"did:plc:x"},
-                dry_run=True,
-                action_delay_seconds=0,
-            )
-
-        self.assertEqual(followed, 1)
-        client.follow.assert_not_called()
-
-    def test_does_not_follow_self(self):
-        client = mock.Mock()
-        client.me.did = "did:plc:bot"
-
-        with mock.patch(
-            "thejokebot.commands.manage_starter_pack.fetch_paginated_data",
-            return_value=[],
-        ):
-            with (
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.bot_state.load_state",
-                    return_value={},
-                ),
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.reconcile_pending_follows"
-                ),
-            ):
-                _, followed = bluesky_manage_starter_pack.ensure_following_list_members(
-                    client,
-                    {"did:plc:bot"},
-                    dry_run=False,
-                    action_delay_seconds=0,
-                )
-
-        self.assertEqual(followed, 0)
-        client.follow.assert_not_called()
-
-    def test_skips_already_followed_members(self):
-        client = mock.Mock()
-        client.me.did = "did:plc:bot"
-
-        with mock.patch(
-            "thejokebot.commands.manage_starter_pack.fetch_paginated_data",
-            return_value=[
-                SimpleNamespace(did="did:plc:a"),
-                SimpleNamespace(did="did:plc:b"),
-            ],
-        ):
-            with (
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.bot_state.load_state",
-                    return_value={},
-                ),
-                mock.patch(
-                    "thejokebot.commands.manage_starter_pack.reconcile_pending_follows"
-                ),
-            ):
-                already, followed = (
-                    bluesky_manage_starter_pack.ensure_following_list_members(
-                        client,
-                        {"did:plc:a", "did:plc:b"},
-                        dry_run=False,
-                        action_delay_seconds=0,
-                    )
-                )
-
-        self.assertEqual(followed, 0)
-        self.assertEqual(already, 2)
-        client.follow.assert_not_called()
-
+class StarterPackUpsertTests(unittest.TestCase):
     def test_upsert_preserves_existing_created_at_on_update(self):
         """CS-5: createdAt from the existing record is preserved on put_record path."""
         client = mock.Mock()
@@ -6746,44 +6546,12 @@ class StateStoreTests(unittest.TestCase):
                         lock_module.LOCK_UN,
                     )
 
-    def test_invalid_legacy_state_marks_missing_domains_failed(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            legacy_path = pathlib.Path(tmpdir) / "bot_state.json"
-            legacy_path.write_text("{broken", encoding="utf-8")
-            domain_files = {
-                "posting": str(pathlib.Path(tmpdir) / "state" / "posting.json"),
-                "social": str(pathlib.Path(tmpdir) / "state" / "social.json"),
-            }
-
-            state, failures = state_store._load_state_unlocked(
-                state_file=str(legacy_path),
-                state_files=domain_files,
-                normalise_state=lambda value: value,
-                merge_domain_payload=lambda state, domain, payload: state.update(
-                    payload
-                ),
-            )
-
-        self.assertEqual(state, {})
-        self.assertEqual(set(failures), {"posting", "social"})
-        self.assertEqual(
-            {path for path, _error in failures.values()},
-            {str(legacy_path)},
-        )
-
-    def test_load_state_returns_default_when_locking_fails(self):
+    def test_load_state_propagates_lock_failure(self):
         with mock.patch.object(
-            state_store,
-            "_state_locks",
-            side_effect=OSError("lock failed"),
+            state_store, "_state_locks", side_effect=OSError("lock failed")
         ):
-            with mock.patch("builtins.print") as print_warning:
-                loaded = bot_state.load_state()
-
-        self.assertEqual(loaded, bot_state._default_state())
-        print_warning.assert_called_once_with(
-            "Warning: could not read bot state; starting with empty state: lock failed"
-        )
+            with self.assertRaisesRegex(OSError, "lock failed"):
+                bot_state.load_state()
 
 
 class StateRoundTripTests(unittest.TestCase):
@@ -6796,8 +6564,8 @@ class StateRoundTripTests(unittest.TestCase):
         state = bot_state._default_state()
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(state, domains="posting")
 
             self.assertTrue(
@@ -6814,8 +6582,8 @@ class StateRoundTripTests(unittest.TestCase):
         state["posted_jokes"] = [{"ts": 9999, "b64": "dGVzdA==", "provider": "jokeapi"}]
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(state, domains="posting")
                 loaded = bot_state.load_state()
 
@@ -6832,8 +6600,8 @@ class StateRoundTripTests(unittest.TestCase):
         state["provider"]["health_checks"]["jokeapi"]["last_check_success"] = True
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(
                     state,
                     domains=tuple(bot_state.STATE_FILENAMES),
@@ -6842,14 +6610,17 @@ class StateRoundTripTests(unittest.TestCase):
 
         self.assertEqual(loaded, state)
 
-    def test_load_state_returns_default_when_file_missing(self):
-        with mock.patch(
-            "thejokebot.state.STATE_FILE", "/tmp/does-not-exist-jokebot-state.json"
-        ):
-            loaded = bot_state.load_state()
-
-        self.assertIn("posted_jokes", loaded)
-        self.assertEqual(loaded["posted_jokes"], [])
+    def test_initialise_state_creates_all_domains_and_refuses_to_reset(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", path):
+                with self.assertRaises(bot_state.StateReadError):
+                    bot_state.load_state(required="posting")
+                bot_state.initialise_state()
+                loaded = bot_state.load_state(required=tuple(bot_state.STATE_FILENAMES))
+                self.assertEqual(loaded, bot_state._default_state())
+                with self.assertRaises(FileExistsError):
+                    bot_state.initialise_state()
 
     def test_save_state_domain_is_atomic_via_temp_file(self):
         """A domain save writes to a .tmp file then replaces atomically."""
@@ -6858,39 +6629,29 @@ class StateRoundTripTests(unittest.TestCase):
         state = bot_state._default_state()
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 with mock.patch("os.replace", wraps=os.replace) as mock_replace:
                     bot_state.save_state(state, domains="posting")
                     mock_replace.assert_called_once()
                     call_args = mock_replace.call_args[0]
                     self.assertTrue(call_args[0].endswith(".tmp"))
                     self.assertEqual(
-                        pathlib.Path(call_args[1]),
+                        pathlib.Path(call_args[1]).resolve(),
                         (
                             pathlib.Path(tmpdir) / "state" / "posting_state.json"
                         ).resolve(),
                     )
 
-    def test_load_state_normalises_old_state_missing_liked_replies(self):
-        """Older state files without liked_replies are backfilled on load."""
-        import tempfile
-
-        old = {
-            "posted_jokes": [],
-            "provider": bot_state._default_state()["provider"],
-            "reports": {},
-        }
-
+    def test_legacy_combined_state_is_ignored(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with open(tmp_path, "w", encoding="utf-8") as f:
-                json.dump(old, f)
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
-                loaded = bot_state.load_state()
-
-        self.assertIn("liked_replies", loaded)
-        self.assertIn("liked_uris", loaded["liked_replies"])
+            root = pathlib.Path(tmpdir)
+            (root / "bot_state.json").write_text(
+                '{"posted_jokes": []}', encoding="utf-8"
+            )
+            with mock.patch("thejokebot.state.STATE_DIR", root / "state"):
+                with self.assertRaises(bot_state.StateReadError):
+                    bot_state.load_state(required="posting")
 
     def test_domain_updates_preserve_other_domain_state(self):
         import tempfile
@@ -6898,8 +6659,8 @@ class StateRoundTripTests(unittest.TestCase):
         state = bot_state._default_state()
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(
                     state,
                     domains=("posting", "social"),
@@ -6931,8 +6692,8 @@ class StateRoundTripTests(unittest.TestCase):
         state["liked_replies"]["liked_uris"] = ["at://reply/keep"]
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(
                     state,
                     domains=("posting", "social"),
@@ -6963,8 +6724,8 @@ class StateRoundTripTests(unittest.TestCase):
         mutator = mock.Mock()
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(state, domains="social")
                 social_path = pathlib.Path(tmpdir) / "state" / "social_state.json"
                 social_path.write_text("{broken", encoding="utf-8")
@@ -6986,8 +6747,8 @@ class StateRoundTripTests(unittest.TestCase):
         state["liked_replies"]["liked_uris"] = ["at://reply/keep"]
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = str(pathlib.Path(tmpdir) / "bot_state.json")
-            with mock.patch("thejokebot.state.STATE_FILE", tmp_path):
+            tmp_path = pathlib.Path(tmpdir) / "state"
+            with mock.patch("thejokebot.state.STATE_DIR", tmp_path):
                 bot_state.save_state(
                     state,
                     domains=("posting", "social"),

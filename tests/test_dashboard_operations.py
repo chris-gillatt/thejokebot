@@ -90,10 +90,8 @@ def test_retry_retains_separate_activity_history_and_original_failure_alert(tmp_
             "attempt": 1,
         }
     ]
-    partition = dashboard_history._migrate_existing_history(
-        {"workflow_activity": latest}
-    )
-    cached = dashboard_history._collector_existing(None, partition, NOW, tmp_path)
+    partition = dashboard_history._partition_metrics({"workflow_activity": latest})
+    cached = dashboard_history._collector_existing(partition, NOW, tmp_path)
     assert [run["conclusion"] for run in cached["workflow_activity"]["runs"]] == [
         "failure",
         "success",
@@ -156,9 +154,7 @@ def test_failed_social_attempts_keep_only_measured_mutations(workflow, log, fiel
     assert (
         len(dashboard_workflows._mutation_persistence_alerts([run], activity, NOW)) == 1
     )
-    archived = dashboard_history._migrate_existing_history(
-        {"workflow_activity": activity}
-    )
+    archived = dashboard_history._partition_metrics({"workflow_activity": activity})
     assert "private" not in json.dumps(archived)
 
 
@@ -239,7 +235,7 @@ def test_legacy_history_never_fabricates_attempt_conclusions():
         "created_at": "2026-10-30T12:00:00Z",
         "posted": True,
     }
-    archived = dashboard_history._migrate_existing_history(
+    archived = dashboard_history._partition_metrics(
         {"workflow_activity": {"runs": [legacy]}}
     )
     assert "conclusion" not in archived["2026-10"]["activity_runs"][0]
@@ -461,7 +457,7 @@ def test_failed_steps_round_trip_through_archive_and_collector_cache_without_pri
     assert "private" not in str(archived)
     partition = dashboard_history._empty_history_partition("2026-10")
     partition["automation_runs"] = [archived]
-    rebuilt = dashboard_history._collector_existing(None, {"2026-10": partition}, NOW)
+    rebuilt = dashboard_history._collector_existing({"2026-10": partition}, NOW)
     assert rebuilt["automation_runs"] == [archived]
     data = _js(
         "DashboardHistory.merge(input.partitions,input.metrics)",
@@ -697,8 +693,8 @@ def test_main_persists_sanitised_failure_receipts_and_reuses_the_archive(tmp_pat
         patch.object(
             dashboard_history,
             "_collector_existing",
-            side_effect=lambda existing, partitions, now: original_existing(
-                existing, partitions, now, history_dir
+            side_effect=lambda partitions, now: original_existing(
+                partitions, now, history_dir
             ),
         ),
         patch.object(

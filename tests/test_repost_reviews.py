@@ -48,7 +48,7 @@ def record(subject=None, key="share"):
 
 @pytest.fixture
 def account(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "STATE_FILE", str(tmp_path / "bot_state.json"))
+    monkeypatch.setattr(state, "STATE_DIR", tmp_path / "state")
     state.save_state(state._default_state(), domains="social")
     monkeypatch.setenv("BLUESKY_REPOSTS_ENABLED", "true")
     monkeypatch.setenv("BLUESKY_DRY_RUN", "false")

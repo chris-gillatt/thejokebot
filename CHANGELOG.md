@@ -2,6 +2,15 @@
 
 ## 2.6.1 - 2026-12-06
 
+- Require current operational checkpoints before taking account actions, and
+  provide explicit state initialisation for new instances. Check out the latest
+  branch state after acquiring workflow locks.
+- Remove starter-pack bulk follows while retaining pack updates and source-list
+  unfollow protection.
+- Stop on invalid runtime configuration, surface incomplete interaction scans,
+  and honour manual follow exclusions during follow-back.
+- Remove retired schedule and dashboard migration paths and unused helpers.
+
 - Encode DIDs and strings containing them in stored social checkpoints to
   avoid incidental exact-DID searches. Require the Base64 checkpoint format
   after migration.

@@ -122,7 +122,7 @@ retry setting; if identity remains unverified, login fails rather than allowing
 account actions. Workflow session caches are not account-namespaced, so this
 runtime check is required when the configured account changes.
 
-The non-secret runtime config contains posting, follow-fellows, follows-and-likes, unfollow, reports and workflow schedule settings. Supported environment variables override these defaults. Validate config and schedule metadata with `thejokebot-validate-runtime-config` (or its installed `.venv/bin/` entry point).
+The non-secret runtime config contains posting, follow-fellows, follows-and-likes, unfollow, reports and workflow schedule settings. Commands require the tracked config to be readable and valid. Supported environment variables override individual settings. Validate the config and active workflow schedules with `thejokebot-validate-runtime-config` (or its installed `.venv/bin/` entry point).
 
 | Control | Use |
 |---|---|
@@ -183,15 +183,17 @@ An explicit mention such as `@thejokebot.bsky.social tell me a joke` requests a 
 
 Starter-pack settings live in `resources/jokebot_starter_pack.json`. Dispatch
 `bluesky_manage_starter_pack` with `apply_changes=false` to preview; use
-`apply_changes=true` only for deliberate live changes. When enabled, members
-of its source list are protected from unfollowing.
+`apply_changes=true` only for deliberate live changes. Setup and sync publish
+pack metadata, and pull refreshes the tracked metadata. The manager reads the
+source list for validation. Members of the enabled source list retain unfollow
+protection.
 
 The unfollow command resolves every configured protected handle and completely
 reads the enabled source list before preparing candidates. Missing or malformed
 member data, lookup failures and incomplete pagination stop the run with a
-non-zero status before state reconciliation or unfollow actions. A missing
-config file or explicit `enabled: false` disables list-based protection; a
-valid empty list is allowed.
+non-zero status before state reconciliation or unfollow actions. Missing config
+also stops the job. Use `enabled: false` to disable list-based protection.
+A valid empty list is allowed.
 
 For read-only inclusion checks, run `thejokebot-inspect-starter-packs` or dispatch the manual-only `bluesky_inspect_starter_packs` workflow. It checks retained packs discovered through attributed follows; add an explicit canonical AT URI with `--pack-uri` (repeatable locally) or the workflow's `pack_uri` input to test a known pack that has not produced a follow. The JSON report is written to `.agent-tmp/starter_pack_membership.json` locally and printed in workflow logs. It never posts, follows, changes runtime state, or publishes dashboard membership data.
 
@@ -492,6 +494,16 @@ marker. Base64 is reversible and older Git commits may still contain raw
 identifiers.
 
 ## State and Quality Analysis
+
+Git is the operational store for TJB's checkpoints and action receipts.
+Repair invalid state in a new commit on top of current `main`, checking
+Bluesky before retrying any action whose outcome is uncertain. An earlier
+checkpoint can omit actions Bluesky has already accepted.
+
+For a new instance with no operational checkpoints, run
+`python -m thejokebot.state` from the installed project's checkout. This
+creates the four empty domain files and refuses to run if any of them already
+exists. Commit the new checkpoints before starting the instance's workflows.
 
 | Location | Purpose |
 |---|---|

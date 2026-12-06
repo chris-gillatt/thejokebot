@@ -125,7 +125,7 @@ def test_main_combines_sources_with_one_cap_and_preserves_exclusions(
         "get_runtime_controls",
         lambda: {"dry_run": dry_run, "action_delay_seconds": 0.01},
     )
-    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda: state)
+    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda **kwargs: state)
     monkeypatch.setattr(follow_fellows, "hashtags", ["jokes"])
     monkeypatch.setattr(follow_fellows, "soft_tag_limit", 1)
     client.get_profiles.return_value = {
@@ -232,7 +232,7 @@ def test_run_applies_drawn_target_to_eligible_candidates(monkeypatch, target):
         "get_runtime_controls",
         lambda: {"dry_run": True, "action_delay_seconds": 0},
     )
-    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda: state)
+    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda **kwargs: state)
     monkeypatch.setattr(follow_fellows, "hashtags", ["jokes"])
     monkeypatch.setattr(
         follow_fellows,
@@ -271,7 +271,7 @@ def test_empty_scan_rotates_feeds_only_on_live_run(monkeypatch, dry_run):
         "get_runtime_controls",
         lambda: {"dry_run": dry_run, "action_delay_seconds": 0},
     )
-    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda: state)
+    monkeypatch.setattr(follow_fellows.bot_state, "load_state", lambda **kwargs: state)
     with (
         mock.patch.object(follow_fellows, "fetch_users_for_tag", return_value=[]),
         mock.patch.object(

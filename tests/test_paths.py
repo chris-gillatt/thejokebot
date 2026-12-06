@@ -159,7 +159,7 @@ class RepositoryPathTests(unittest.TestCase):
             runtime_config._CONFIG_PATH,
             repository_root / "resources" / "jokebot_runtime_config.json",
         )
-        self.assertEqual(bot_state.STATE_FILE, str(repository_root / "bot_state.json"))
+        self.assertEqual(bot_state.STATE_DIR, repository_root / "state")
         self.assertEqual(
             joke_denylist.DENYLIST_FILE,
             repository_root / "resources" / "jokebot_denylist.json",

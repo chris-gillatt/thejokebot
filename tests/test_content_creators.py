@@ -45,8 +45,8 @@ def interaction(
 
 @pytest.fixture
 def account(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "STATE_FILE", str(tmp_path / "bot_state.json"))
-    state.save_state(state._default_state(), domains="social")
+    monkeypatch.setattr(state, "STATE_DIR", tmp_path / "state")
+    state.save_state(state._default_state(), domains=("posting", "social"))
     for module in (
         content_creators,
         follow_interactors,
@@ -376,8 +376,10 @@ def test_list_blocked_creators_are_never_followed(
 def test_recent_incoming_follow_is_not_recreated_when_both_graph_reads_lag(account):
     client, _ = account
     did = "did:plc:recent"
+    state.update_state(
+        lambda latest: state.record_follow_grace(latest, did), domains="social"
+    )
     working = state.load_state()
-    follow_interactors._checkpoint_follow(working, did)
     intent = follow_records._build_intent(BOT, did, "interaction")
     intent["record"]["createdAt"] = "2026-11-12T00:00:00Z"
     client.com.atproto.repo.get_record.return_value = {
@@ -424,14 +426,16 @@ def test_partial_creator_success_reaches_failed_run_dashboard_totals(
     def follow_back(_client, _dry_run, _delay, summary, _state):
         summary["follow_back_added"] = 2
 
-    monkeypatch.setattr(follows_and_likes, "follow_back", follow_back)
-    for phase in (
-        "follow_interactors",
-        "track_starter_pack_follows",
-        "reply_to_joke_requests",
-        "like_replies",
+    monkeypatch.setattr(
+        follows_and_likes.follow_back_processing, "follow_back", follow_back
+    )
+    for module, phase in (
+        (follow_interactors, "follow_interactors"),
+        (follows_and_likes.starter_pack_attribution, "track_starter_pack_follows"),
+        (follows_and_likes.joke_requests, "reply_to_joke_requests"),
+        (follows_and_likes.interaction_likes, "like_replies"),
     ):
-        monkeypatch.setattr(follows_and_likes, phase, mock.Mock(return_value=0))
+        monkeypatch.setattr(module, phase, mock.Mock(return_value=0))
     follow = mock.Mock(side_effect=[True, error])
     monkeypatch.setattr(follow_interactors, "follow_account", follow)
     with pytest.raises(RuntimeError, match="1 failed action"):
@@ -533,10 +537,14 @@ def test_social_workflow_uses_one_following_scan(
     reply = mock.Mock(return_value=0)
     like = mock.Mock(return_value=0)
     monkeypatch.setattr(
-        follows_and_likes, "track_starter_pack_follows", lambda *args: 0
+        follows_and_likes.starter_pack_attribution,
+        "track_starter_pack_follows",
+        lambda *args: 0,
     )
-    monkeypatch.setattr(follows_and_likes, "reply_to_joke_requests", reply)
-    monkeypatch.setattr(follows_and_likes, "like_replies", like)
+    monkeypatch.setattr(
+        follows_and_likes.joke_requests, "reply_to_joke_requests", reply
+    )
+    monkeypatch.setattr(follows_and_likes.interaction_likes, "like_replies", like)
     follow = mock.Mock(return_value=True)
     monkeypatch.setattr(follow_interactors, "follow_account", follow)
 

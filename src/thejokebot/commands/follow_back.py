@@ -68,10 +68,11 @@ def follow_back(
     if summary is None:
         summary = {}
     user_did = client.me.did
+    if state is None:
+        state = bot_state.load_state(required="social")
     if not dry_run:
-        if state is None:
-            state = bot_state.load_state()
         reconcile_pending_follows(client, state)
+    manual_blocks = bot_state.get_manually_excluded_dids(state)
     print(
         f"{Fore.YELLOW}Fetching followers and following for account.{Style.RESET_ALL}"
     )
@@ -105,7 +106,7 @@ def follow_back(
         following_dids = {followed.did for followed in following}
         if pass_number == 1 and not dry_run and "follow_graph" in summary:
             summary["follow_graph"] = (time.time(), follower_dids - following_dids)
-        if state is not None and not dry_run and not cohorts_reconciled:
+        if not dry_run and not cohorts_reconciled:
             state_transactions.apply(
                 state,
                 lambda latest, current_followers=follower_dids: (
@@ -113,7 +114,7 @@ def follow_back(
                 ),
             )
             cohorts_reconciled = True
-        remaining_dids = follower_dids - following_dids
+        remaining_dids = follower_dids - following_dids - manual_blocks
         observed_candidate_dids |= remaining_dids
         summary["follow_back_candidates"] = len(observed_candidate_dids)
 
