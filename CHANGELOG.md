@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2 - 2026-12-07
+
+- Update the locked idna and regex dependencies and refresh Chart.js to 4.6.3.
+
 ## 2.6.1 - 2026-12-06
 
 - Require current operational checkpoints before taking account actions, and

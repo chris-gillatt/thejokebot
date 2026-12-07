@@ -2,15 +2,15 @@
 
 ## Dependency check
 
-Last completed broad check **2 December 2026** (Asia/Singapore). The audit
+Last completed broad check **7 December 2026** (Asia/Singapore). The audit
 covered the Python manifest, lockfile and validation tools, Pyright and Chart.js,
-and all 11 first-party Action repositories. Eight Python packages were updated
-and locked. The change also updated pip-tools to 7.7.0, Ruff to 0.17.6, Chart.js
-to 4.6.2 and the setup-node Action to 7.2.0. The npm manifest needed no update,
-and local preflight passed. [Validated upgrade commit](https://github.com/chris-gillatt/thejokebot/commit/b3ac4640)
+and all 11 first-party Action repositories. The Python lock now uses idna 3.21
+and regex 2026.12.6. The dashboard uses Chart.js 4.6.3. The npm manifest,
+validation tool pins and Action SHAs needed no update.
+[Python lockfile](../requirements.lock) · [Chart.js release](https://github.com/chartjs/Chart.js/releases/tag/v4.6.3)
 
 The implementing agent owns the next check at the first non-documentation task
-on or after **16 December 2026**. Use the
+on or after **21 December 2026**. Use the
 [dependency-check skill](../.github/skills/dependency-check/SKILL.md) to update
 this record after a completed check.
 
@@ -18,6 +18,7 @@ this record after a completed check.
 
 | Exception | Reason and scope | Owner and review trigger |
 |---|---|---|
+| HTTPX 0.28.1 (latest 0.29.0), cryptography 50.0.2 (latest 51.0.1) and libipld 3.5.0 (latest 4.1.0) | The current Python Bluesky SDK requires HTTPX below 0.29, cryptography below 51 and libipld below 4. [SDK dependency metadata](https://pypi.org/pypi/atproto/0.0.75/json) | Implementing agent, when a stable SDK release relaxes the bounds or at the 21 December check. |
 | actionlint 1.7.12, also the latest stable version at the 2 December check | Its parser rejects GitHub Actions' concurrency queue syntax. The [lint wrapper](../scripts/lint_action_workflows.py) accepts only the exact diagnostic on TJB's shared group with `queue: max` and `cancel-in-progress: false`. Other actionlint and ShellCheck diagnostics fail. The local and Docker paths use the same rule. [Upstream issue](https://github.com/rhysd/actionlint/issues/657) · [Support PR](https://github.com/rhysd/actionlint/pull/654) | Implementing agent, at the next tooling update or once a stable release supports queues. |
 | GitHub REST `2022-11-28` in the shared workflow-log reader | The [API usage reporter](../src/thejokebot/commands/api_usage_report.py) uses `2026-03-10` for its metadata requests. The [shared log reader](../src/thejokebot/commands/dashboard_workflows.py) retained its existing version to avoid changing unrelated consumers. | Implementing agent, during the next REST API version migration and before the older version's 10 March 2028 retirement. |
 
