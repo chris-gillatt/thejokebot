@@ -14,7 +14,8 @@ Read the [last completed check](../../../docs/maintenance.md#dependency-check)
 before starting a broad audit. Reuse it for 14 days across task starts and
 completion gates; do not ask again or rerun the broad audit unless the
 user explicitly requests it. If the record is missing or at least 14 days old,
-follow AGENTS.md's opening decision. Date-only records use Asia/Singapore
+follow AGENTS.md's opening decision and any agreed deferral in the maintenance
+record. Date-only records use Asia/Singapore
 calendar dates: 15 November is next due on 29 November. Partial checks do not
 reset the completion date.
 

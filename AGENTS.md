@@ -9,7 +9,7 @@
 
 ## Dependency check cadence
 
-- For non-documentation implementation, first read the [last completed dependency check](docs/maintenance.md#dependency-check). A completed check is reusable for 14 days across task starts and completion gates.
+- For non-documentation implementation, first read the [dependency-check record](docs/maintenance.md#dependency-check). A completed check is reusable for 14 days across task starts and completion gates. Honour any explicitly agreed deferral recorded there before applying the routine audit trigger below.
 - If no completed check is recorded or it is 14 days old or older, ask "Shall we do a dependency check first?" and wait for the user's decision before investigation, planning or implementation. An agreed check includes applying compatible upgrades as a separate validated change, using [the dependency-check skill](.github/skills/dependency-check/SKILL.md).
 - Record completion date, scope, evidence and exceptions. An attempted or partial audit does not reset the date. For date-only records, use Asia/Singapore calendar dates; a check dated 15 November is next due on 29 November.
 - Check newly introduced dependencies, Actions, SDKs and tooling against the latest stable upstream versions at implementation time. Record a concrete reason when retaining another version. Investigate applicable advisories and compatibility failures without restarting the broad audit.
