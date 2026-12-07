@@ -4,18 +4,16 @@ The [README](../README.md) covers the project at a glance. This guide covers loc
 
 ## Local Setup and Validation
 
-Use standard CPython 3.14.10 for the primary environment and follow the README's
+Use standard CPython 3.15.2 for the primary environment and follow the README's
 Homebrew and `venv` locked-dependency installation steps. Recreate an existing
 virtual environment when changing its interpreter. Python 3.14 is the minimum;
-CI installs the hash-locked binary packages and runs the full suite on 3.14.10,
-with deprecation warnings visible. Python 3.12 and 3.13 are no longer supported
-or tested. Python 3.15 remains blocked by atproto 0.0.73's `<3.15`
-constraint; do not bypass dependency metadata to force installation.
+CI installs the hash-locked binary packages and runs the full suite on 3.15.2
+with deprecation warnings visible.
 
-Pyright, Ruff's inferred target and Sonar's supported-version setting use Python
-3.14. A single 3.14.10 CI job runs the authoritative Sonar analysis and zero-issue
-gate. Dependabot merges require the current `tests` check, not the removed 3.12
-compatibility check.
+Pyright and Ruff check against the Python 3.14 source baseline, which CodeQL
+fully supports. The Python 3.15.2 CI job runs Sonar analysis with the Python 3.15
+target and enforces the quality gate and zero unresolved issues. Dependabot
+merges require the `tests` check.
 `pyproject.toml` defines the application version and direct dependencies;
 `requirements.lock` pins the complete environment. An editable install uses
 `--no-deps` deliberately so it cannot resolve a different set of dependencies.

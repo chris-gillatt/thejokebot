@@ -61,18 +61,17 @@ Dependabot update and dependency-graph jobs are also available in [Actions](http
 
 ## Run Locally
 
-Requires Python 3.14 or newer. Python 3.14.10 is the tested local and GitHub
-runtime; Python 3.12 and 3.13 are no longer supported or tested. Python 3.15 is
-currently excluded by the atproto SDK's dependency constraint.
+Requires Python 3.14 or newer. Python 3.15.2 is the tested local and GitHub
+Actions runtime.
 
 On macOS, install the interpreter with Homebrew, then create a fresh virtual
 environment from the repository root. Recreate an existing environment rather
 than attempting to upgrade its Python interpreter in place:
 
 ```bash
-brew install python@3.14
-python3.14 --version  # Verify 3.14.10 before creating the environment.
-python3.14 -m venv .venv
+brew install python@3.15
+python3.15 --version  # Check the interpreter before creating the environment.
+python3.15 -m venv .venv
 .venv/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
 .venv/bin/python -m pip install --no-deps --no-build-isolation --editable .
 cp .env.example .env

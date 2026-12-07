@@ -3,6 +3,7 @@
 ## 2.6.2 - 2026-12-07
 
 - Update the locked idna and regex dependencies and refresh Chart.js to 4.6.3.
+- Move GitHub Actions to Python 3.15.2 and set Sonar's Python target to 3.15.
 
 ## 2.6.1 - 2026-12-06
 
