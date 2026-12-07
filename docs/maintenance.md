@@ -24,7 +24,7 @@ this record after a completed check.
 | GitHub REST `2022-11-28` in the shared workflow-log reader | The [API usage reporter](../src/thejokebot/commands/api_usage_report.py) uses `2026-03-10` for its metadata requests. The [shared log reader](../src/thejokebot/commands/dashboard_workflows.py) retained its existing version to avoid changing unrelated consumers. | Implementing agent, during the next REST API version migration and before the older version's 10 March 2028 retirement. |
 
 The [operations guide](operations.md#local-setup-and-validation) records the
-supported Python runtime and the SDK constraint on Python 3.15. See the
+Python 3.15 runtime and the Python 3.14 source baseline. See the
 [log-review register](log-review-register.md) for upstream warning and access
 decisions with their own review triggers.
 
