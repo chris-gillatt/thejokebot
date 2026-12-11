@@ -2664,94 +2664,6 @@
       "checked_at": "2026-11-15T06:30:30.840755+00:00"
     },
     {
-      "id": 42961016945,
-      "attempt": 1,
-      "workflow": "bluesky_process_reports",
-      "created_at": "2026-11-11T04:42:59Z",
-      "job_seconds": 38,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42958990099,
-      "attempt": 1,
-      "workflow": "bluesky_follows_and_likes",
-      "created_at": "2026-11-11T04:24:13Z",
-      "job_seconds": 58,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42957091151,
-      "attempt": 1,
-      "workflow": "bluesky_post_joke",
-      "created_at": "2026-11-11T04:06:55Z",
-      "job_seconds": 22,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42945702399,
-      "attempt": 1,
-      "workflow": "bluesky_follows_and_likes",
-      "created_at": "2026-11-11T02:23:34Z",
-      "job_seconds": 80,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42937488744,
-      "attempt": 1,
-      "workflow": "bluesky_follow_fellows",
-      "created_at": "2026-11-11T01:14:36Z",
-      "job_seconds": 82,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42934344345,
-      "attempt": 1,
-      "workflow": "bluesky_process_reports",
-      "created_at": "2026-11-11T00:49:28Z",
-      "job_seconds": 26,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42933708739,
-      "attempt": 1,
-      "workflow": "bluesky_dashboard",
-      "created_at": "2026-11-11T00:44:29Z",
-      "job_seconds": 92,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
-      "id": 42933266908,
-      "attempt": 1,
-      "workflow": "bluesky_follows_and_likes",
-      "created_at": "2026-11-11T00:41:03Z",
-      "job_seconds": 107,
-      "job_status": "observed",
-      "requests": [],
-      "telemetry": "not_instrumented",
-      "checked_at": "2026-11-15T06:30:30.840755+00:00"
-    },
-    {
       "id": 43685710772,
       "attempt": 1,
       "workflow": "api_usage_report",
@@ -142492,6 +142404,1462 @@
       ],
       "telemetry": "observed",
       "checked_at": "2026-12-11T00:40:56.549895+00:00"
+    },
+    {
+      "id": 48715606878,
+      "attempt": 1,
+      "workflow": "bluesky_process_reports",
+      "created_at": "2026-12-11T04:45:29Z",
+      "job_seconds": 25,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "e499991ed7514473948cf560309ff211",
+          "source": "a2eef6597fa1456ebaceb42e6de21a74",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T04:45:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796964648",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:45:48.073116+00:00"
+        },
+        {
+          "id": "d2afe089f0104612bd41dcae71b69395",
+          "source": "a2eef6597fa1456ebaceb42e6de21a74",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T04:45:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796964648",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:45:48.430835+00:00"
+        },
+        {
+          "id": "fc25a349ad4348c1a7f8b73ae299788d",
+          "source": "a2eef6597fa1456ebaceb42e6de21a74",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T04:45:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796964648",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:45:48.887625+00:00"
+        },
+        {
+          "id": "92b5cf6febb94496a198503a5b92c0db",
+          "source": "a2eef6597fa1456ebaceb42e6de21a74",
+          "service": "bluesky",
+          "endpoint": "app.bsky.notification.listNotifications",
+          "at": "2026-12-11T04:45:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2994",
+            "ratelimit-reset": "1796964648",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 3,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:45:49.566398+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48713639054,
+      "attempt": 1,
+      "workflow": "bluesky_follows_and_likes",
+      "created_at": "2026-12-11T04:29:48Z",
+      "job_seconds": 73,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "705765732fb841e2898d87e29c8e6323",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.refreshSession",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:11.811642+00:00"
+        },
+        {
+          "id": "bd997f25c6af4d8b9899feb1702248a9",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:12.277620+00:00"
+        },
+        {
+          "id": "1afb37984ab14f0a8593448a3999ae0f",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:12.586104+00:00"
+        },
+        {
+          "id": "411889eb60f2414ea8ea136baba8647b",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2996",
+            "ratelimit-reset": "1796963712",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:13.011234+00:00"
+        },
+        {
+          "id": "0263cc3ede1c4e6e95987b7ca3589e0a",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getBlocks",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2995",
+            "ratelimit-reset": "1796963712",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:13.269432+00:00"
+        },
+        {
+          "id": "5800f3fbabd54bd4ab7edf4898dbc3cc",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollowers",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2923",
+            "ratelimit-reset": "1796963712",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 72,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:27.675522+00:00"
+        },
+        {
+          "id": "1d42c5057dfb48dca9abadca63aaeb5c",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollows",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2817",
+            "ratelimit-reset": "1796963712",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 106,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:48.978606+00:00"
+        },
+        {
+          "id": "358580a73de341799e623a092d5b0359",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.notification.listNotifications",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2813",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 4,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:50.391995+00:00"
+        },
+        {
+          "id": "d157288bf0554034b5692296a6541bf9",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2812",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:50.598395+00:00"
+        },
+        {
+          "id": "5d71825f759842ef815b1801fbb2f87e",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 3,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2811",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:50.682825+00:00"
+        },
+        {
+          "id": "2e19ed1d7b544dbd9686fe90cb3347af",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.listRecords",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2765",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 46,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:55.027602+00:00"
+        },
+        {
+          "id": "81d652f7f7b2465b928cf0444809ca69",
+          "source": "b3e0544ca8e6491fa60a6cd66deb83cd",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfiles",
+          "at": "2026-12-11T04:30:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2760",
+            "ratelimit-reset": "1796963711",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 5,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:30:55.932342+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48710944548,
+      "attempt": 1,
+      "workflow": "bluesky_post_joke",
+      "created_at": "2026-12-11T04:08:12Z",
+      "job_seconds": 29,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "faacfc53568849448b5d8db0d6ffc2a8",
+          "source": "20ac14f425364ba9b3b88ab5f68e3b3a",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T04:08:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796962414",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:08:34.382475+00:00"
+        },
+        {
+          "id": "0cf4449577944a618ccea1cc7fde8333",
+          "source": "20ac14f425364ba9b3b88ab5f68e3b3a",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T04:08:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796962414",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:08:34.703296+00:00"
+        },
+        {
+          "id": "f68a5118d2354eecaba9863d292ba19f",
+          "source": "20ac14f425364ba9b3b88ab5f68e3b3a",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T04:08:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796962414",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:08:34.974132+00:00"
+        },
+        {
+          "id": "d66387222ba044b184209753f37bf91c",
+          "source": "20ac14f425364ba9b3b88ab5f68e3b3a",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T04:08:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 3,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2996",
+            "ratelimit-reset": "1796962414",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T04:08:35.146716+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48699035517,
+      "attempt": 1,
+      "workflow": "bluesky_follows_and_likes",
+      "created_at": "2026-12-11T02:33:21Z",
+      "job_seconds": 56,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "3ad1ab07c72e44229daa5aaf37ac252b",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.refreshSession",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:39.746744+00:00"
+        },
+        {
+          "id": "a46f8e784c614374af73dffdc42c9bb7",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:40.000191+00:00"
+        },
+        {
+          "id": "27bab159835d4a42a2418d2cbbc094a7",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:40.135088+00:00"
+        },
+        {
+          "id": "c4593fc8deb74785926d4cda609bd0f1",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2996",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:40.408096+00:00"
+        },
+        {
+          "id": "462606b3ee7744939d40fcf7ca2941ea",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getBlocks",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2995",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:40.638802+00:00"
+        },
+        {
+          "id": "a8451092f87f4159b7dd5de1ee775826",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollowers",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2923",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 72,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:50.614089+00:00"
+        },
+        {
+          "id": "52bdc500a75e4cbc843c042f70a5d4fd",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollows",
+          "at": "2026-12-11T02:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2856",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 67,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:33:59.944203+00:00"
+        },
+        {
+          "id": "d0b710b0c972462098eabc49ab6dc508",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollows",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2817",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 39,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:05.927036+00:00"
+        },
+        {
+          "id": "56dfe56d090d4032a5d4801d3cdcd4a6",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.notification.listNotifications",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2813",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 4,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:07.432324+00:00"
+        },
+        {
+          "id": "777bd2e24aa64650b690d0cf432f4432",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2812",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:07.585738+00:00"
+        },
+        {
+          "id": "5abc9de84a15475d9d7790178d57c9e5",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 3,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2811",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:07.624156+00:00"
+        },
+        {
+          "id": "0a4fa0e39dbe4d37a428b285b99d0a7d",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.listRecords",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2765",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 46,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:10.153016+00:00"
+        },
+        {
+          "id": "b9b4cbfd28c341acb70a3f3d3df2d734",
+          "source": "041ff5e466094bbab5a31f3e1226018c",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfiles",
+          "at": "2026-12-11T02:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2760",
+            "ratelimit-reset": "1796956719",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 5,
+          "http_429": 0,
+          "last_at": "2026-12-11T02:34:10.865185+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48689653511,
+      "attempt": 1,
+      "workflow": "bluesky_follow_fellows",
+      "created_at": "2026-12-11T01:22:56Z",
+      "job_seconds": 98,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "7d6e40413492427cbfca843ca5865fb7",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:24.607767+00:00"
+        },
+        {
+          "id": "1a1d461270a94583bebb7a81675f3eff",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:25.077740+00:00"
+        },
+        {
+          "id": "b4fa143d333f4b639985ac8a4124074a",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:25.432099+00:00"
+        },
+        {
+          "id": "72f75d09415a4fe5b4b9181592447c51",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getPreferences",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2996",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:25.678933+00:00"
+        },
+        {
+          "id": "30e0089e58a94eae81f02ceca4603def",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "app.bsky.feed.getFeed",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2986",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 10,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:33.095488+00:00"
+        },
+        {
+          "id": "2f55274cac6c44b992d6a84670a7a654",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "app.bsky.feed.searchPosts",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2966",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 20,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:39.701047+00:00"
+        },
+        {
+          "id": "2982291ce8f44fc7bc95cb32760bb8e1",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfiles",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2940",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 26,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:43.938823+00:00"
+        },
+        {
+          "id": "a2ec3572238044d0a9a0623f7e0ee224",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2871",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 35,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:59.575439+00:00"
+        },
+        {
+          "id": "399628dad6a64f89943c8e5ae8bc77dc",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T01:33:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 105,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2870",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 35,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:33:59.636646+00:00"
+        },
+        {
+          "id": "157d9619be96434fb59382142cb1e8b0",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T01:34:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2723",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 74,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:34:34.119029+00:00"
+        },
+        {
+          "id": "3ca14a7673274209abe33303cde83ab5",
+          "source": "ececbc880c164179962c388717b7f132",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T01:34:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 222,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2722",
+            "ratelimit-reset": "1796953104",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 74,
+          "http_429": 0,
+          "last_at": "2026-12-11T01:34:34.179860+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48686233232,
+      "attempt": 1,
+      "workflow": "bluesky_process_reports",
+      "created_at": "2026-12-11T00:58:36Z",
+      "job_seconds": 37,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "ea2dd1fc3daf41e2b79d6a43ba513776",
+          "source": "fef76413da2c4ae19b71da4f545dffb4",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T00:59:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796951045",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:59:05.553375+00:00"
+        },
+        {
+          "id": "150122dbb78544a8b11c447161bebcc9",
+          "source": "fef76413da2c4ae19b71da4f545dffb4",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T00:59:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796951045",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:59:05.877744+00:00"
+        },
+        {
+          "id": "8f8e05942c02460f9047ba540abfe948",
+          "source": "fef76413da2c4ae19b71da4f545dffb4",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T00:59:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796951045",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:59:06.136191+00:00"
+        },
+        {
+          "id": "c159faf848ed40afadf1711f819df638",
+          "source": "fef76413da2c4ae19b71da4f545dffb4",
+          "service": "bluesky",
+          "endpoint": "app.bsky.notification.listNotifications",
+          "at": "2026-12-11T00:59:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2994",
+            "ratelimit-reset": "1796951045",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 3,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:59:06.585503+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48685551467,
+      "attempt": 1,
+      "workflow": "bluesky_dashboard",
+      "created_at": "2026-12-11T00:53:44Z",
+      "job_seconds": 71,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "6b2cdf9e56084785a715e1c9e889c7a1",
+          "source": "049d5d624e8b499b86c12d33fbd83f66",
+          "service": "github",
+          "endpoint": "actions",
+          "at": "2026-12-11T00:54:00+00:00",
+          "group": "rest",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 302,
+          "headers": {
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "4959",
+            "x-ratelimit-used": "41",
+            "x-ratelimit-reset": "1796951862",
+            "x-ratelimit-resource": "core"
+          },
+          "calls": 14,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:54:31.055069+00:00"
+        },
+        {
+          "id": "d7ef0ad0ebdf4b07a0cd48b1f385307f",
+          "source": "049d5d624e8b499b86c12d33fbd83f66",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T00:54:00+00:00",
+          "group": "appview",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {},
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:54:31.532616+00:00"
+        },
+        {
+          "id": "755056e5b31a4944a32f2c8fa8001e7b",
+          "source": "049d5d624e8b499b86c12d33fbd83f66",
+          "service": "bluesky",
+          "endpoint": "app.bsky.feed.getPosts",
+          "at": "2026-12-11T00:54:00+00:00",
+          "group": "appview",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {},
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:54:31.633284+00:00"
+        },
+        {
+          "id": "18b5180b4fb64778ac08d76276027e10",
+          "source": "049d5d624e8b499b86c12d33fbd83f66",
+          "service": "bluesky",
+          "endpoint": "app.bsky.feed.getAuthorFeed",
+          "at": "2026-12-11T00:54:00+00:00",
+          "group": "appview",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {},
+          "calls": 34,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:54:38.025968+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48684843739,
+      "attempt": 1,
+      "workflow": "bluesky_follows_and_likes",
+      "created_at": "2026-12-11T00:48:51Z",
+      "job_seconds": 88,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "bc1cf30e7d6c4195a64305312a3eff87",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.server.getSession",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2999",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:11.441523+00:00"
+        },
+        {
+          "id": "38148e9bce284b30acfb70798eb81d96",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.identity.resolveHandle",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2998",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:11.714188+00:00"
+        },
+        {
+          "id": "702f04fdfb094545890eedd5d7f83de7",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfile",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2997",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:12.017596+00:00"
+        },
+        {
+          "id": "8fa978a5d870492097cabed97cac93aa",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getBlocks",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2996",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:12.264017+00:00"
+        },
+        {
+          "id": "81f776113dc24398838177850f4bbf47",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollowers",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2744",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 144,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:52.600451+00:00"
+        },
+        {
+          "id": "53eb10e41cf648c689691d24b0fe7471",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollows",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2689",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 159,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:59.973703+00:00"
+        },
+        {
+          "id": "85e2f4f4bbdd422d923645660c6cf557",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2817",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 2,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:38.019362+00:00"
+        },
+        {
+          "id": "a178c80cdbe94be2a97ae5d77d8d9f07",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T00:49:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 6,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2816",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 2,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:49:38.059155+00:00"
+        },
+        {
+          "id": "c856338d017043ceafb9aef96e0df28e",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.graph.getFollows",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2640",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 49,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:07.395488+00:00"
+        },
+        {
+          "id": "3bcedbc3bd61430da62a9c4dec6cd40d",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.notification.listNotifications",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2636",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 4,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:08.630045+00:00"
+        },
+        {
+          "id": "6cc2bb5afc514a91b00846005c044b9f",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.getRecord",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 400,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2635",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:08.845485+00:00"
+        },
+        {
+          "id": "ab6e4a60b94d4eef87e7ff2d253cf408",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.createRecord",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "POST",
+          "write_points_upper_bound": 3,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2634",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 1,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:08.884535+00:00"
+        },
+        {
+          "id": "9f2871ea4de7439dafb7772c52787605",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "com.atproto.repo.listRecords",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2588",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 46,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:11.535949+00:00"
+        },
+        {
+          "id": "5f68936d945943c597ddbdbf9a8d1fea",
+          "source": "b0c1d50e57734f5680feb39296a8e856",
+          "service": "bluesky",
+          "endpoint": "app.bsky.actor.getProfiles",
+          "at": "2026-12-11T00:50:00+00:00",
+          "group": "pds",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "3000",
+            "ratelimit-remaining": "2583",
+            "ratelimit-reset": "1796950451",
+            "ratelimit-policy": "3000;w=300"
+          },
+          "calls": 5,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:50:12.393643+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
+    },
+    {
+      "id": 48683657383,
+      "attempt": 1,
+      "workflow": "api_usage_report",
+      "created_at": "2026-12-11T00:40:38Z",
+      "job_seconds": 53,
+      "job_status": "observed",
+      "requests": [
+        {
+          "id": "170b005b1f85496cb4b80df69301b833",
+          "source": "614a8f87fb6a4bcb81120740e03f5a8e",
+          "service": "github",
+          "endpoint": "actions",
+          "at": "2026-12-11T00:40:00+00:00",
+          "group": "rest",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 200,
+          "headers": {
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "4996",
+            "x-ratelimit-used": "4",
+            "x-ratelimit-reset": "1796951862",
+            "x-ratelimit-resource": "core"
+          },
+          "calls": 2,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:40:59.861752+00:00"
+        },
+        {
+          "id": "df81d619bd9b4facbe175897595cf7cf",
+          "source": "614a8f87fb6a4bcb81120740e03f5a8e",
+          "service": "github",
+          "endpoint": "actions",
+          "at": "2026-12-11T00:41:00+00:00",
+          "group": "rest",
+          "method": "GET",
+          "write_points_upper_bound": 0,
+          "status": 302,
+          "headers": {
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "4975",
+            "x-ratelimit-used": "25",
+            "x-ratelimit-reset": "1796951862",
+            "x-ratelimit-resource": "core"
+          },
+          "calls": 21,
+          "http_429": 0,
+          "last_at": "2026-12-11T00:41:25.648410+00:00"
+        }
+      ],
+      "telemetry": "observed",
+      "checked_at": "2026-12-11T06:30:30.083285+00:00"
     }
   ],
   "documents": {
