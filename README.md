@@ -83,6 +83,7 @@ Run `./scripts/preflight-local.sh` for the full local quality gate. For just the
 
 ## Further Reading
 
+- [MIT licence](LICENSE) and [brand-use policy](BRAND.md)
 - [Operations and configuration](docs/operations.md)
 - [Changelog](CHANGELOG.md)
 - [Open work and deferred proposals](https://github.com/chris-gillatt/thejokebot/issues)
