@@ -83,7 +83,8 @@ Run `./scripts/preflight-local.sh` for the full local quality gate. For just the
 
 ## Further Reading
 
-- [MIT licence](LICENSE) and [brand-use policy](BRAND.md)
+- [MIT licence](LICENSE) for the code, documentation and bundled jokebook
+- [Brand-use policy](BRAND.md) for The Joke Bot name, logo and cover artwork
 - [Operations and configuration](docs/operations.md)
 - [Changelog](CHANGELOG.md)
 - [Open work and deferred proposals](https://github.com/chris-gillatt/thejokebot/issues)

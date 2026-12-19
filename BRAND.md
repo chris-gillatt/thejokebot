@@ -9,7 +9,7 @@ or service. You may use the name to credit or refer to The Joke Bot and
 link to the project. Avoid implying affiliation with or endorsement by
 The Joke Bot.
 
-The following artwork is outside the MIT licence. All rights are reserved.
+The following artwork is covered by the [artwork licence](images/LICENSE).
 
 - [Cover artwork](images/jokebot_cover.png)
 - [Logo (PNG)](images/jokebot_logo.png)
