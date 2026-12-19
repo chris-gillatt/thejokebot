@@ -843,9 +843,14 @@ def test_shared_requests_session_records_only_supported_services_and_honours_opt
         api_usage.native_hooks()
 
 
-def test_dashboard_collector_embeds_public_report_and_surfaces_its_warning(monkeypatch):
+def test_dashboard_collector_embeds_public_report_and_surfaces_its_warning(
+    monkeypatch, tmp_path
+):
     from thejokebot.commands import collect_dashboard_metrics as collector
 
+    ledger = tmp_path / "operations.json"
+    ledger.write_text('{"events": []}', encoding="utf-8")
+    monkeypatch.setattr(collector.activity, "LEDGER", ledger)
     public = report.build_report(
         [],
         [],

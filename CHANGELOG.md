@@ -2,6 +2,9 @@
 
 ## 2.6.3 - 2026-12-19
 
+- Allow 15 minutes of scheduling drift in the six-joke limit so routine
+  start-time variations do not cost a publication slot. Keep three hours
+  between posts.
 - Serialise moderation with posting and social writes. Expire stale work,
   space scheduled actions and reserve rolling allowances on main so queued
   jobs cannot spend the same capacity after an outage.

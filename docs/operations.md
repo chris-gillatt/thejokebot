@@ -548,11 +548,15 @@ Approved repost decisions retain their individual events and live checks.
 
 | Work | Expire scheduled run at age | Minimum spacing | Limits |
 |---|---|---|---|
-| Joke | 2 hours | 3 hours | 6 publications per rolling day |
+| Joke | 2 hours | 3 hours | 6 publications per rolling 23 hours 45 minutes |
 | Follows and likes | 90 minutes | 90 minutes | 20 follows, 10 likes and 6 joke replies per run |
 | Discovery | 6 hours | 24 hours | At most 161 follows, subject to shared capacity |
 | Reports | 4 hours | 2 hours | 6 acknowledgements per run |
 | Unfollow | End of scheduled UTC month | One reservation per UTC month | Existing monthly action cap and pacing |
+
+The posting window allows 15 minutes of scheduling variation between
+corresponding slots on successive days. Seven jokes can therefore fall
+within a 24-hour period. The three-hour minimum spacing still applies.
 
 Age uses the original Actions run creation time, including on retries. A
 missed schedule creates no catch-up entitlement. Spacing and rolling limits

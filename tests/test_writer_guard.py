@@ -97,6 +97,16 @@ def test_lost_runner_spends_capacity(writer, monkeypatch):
     )
 
 
+@pytest.mark.parametrize(
+    ("seconds_early", "expected"),
+    [(8, None), (900, None), (901, "daily limit")],
+)
+def test_posting_tolerance(seconds_early, expected):
+    posts = [NOW - hours * 3600 for hours in (4, 8, 12, 16, 20)]
+    posts.append(NOW - 86400 + seconds_early)
+    assert activity.decision(POST, NOW, NOW, [], posts) == expected
+
+
 def test_spacing_and_expiry(writer):
     assert activity.decision(POST, NOW, NOW - 8000, [], []) == "expired"
     assert activity.decision(POST, NOW, NOW, [], [NOW - 12000] * 6) == "daily limit"

@@ -10,6 +10,8 @@ from pathlib import Path
 LEDGER = Path("state/operations.json")
 USAGE = Path(".agent-tmp/action-usage.json")
 DAY = 86400
+# Allow normal scheduler drift between corresponding four-hour slots.
+POSTING_WINDOW = DAY - 15 * 60
 DAILY = {"follow": 200, "like": 40, "reply": 12, "acknowledge": 24}
 BATCH = {
     "bluesky_follows_and_likes": {"follow": 20, "like": 10, "reply": 6},
@@ -37,7 +39,7 @@ def decision(workflow, now, created, history, posts):
         if created < month.timestamp() or any(t >= month.timestamp() for t in previous):
             return "monthly limit"
     if workflow == "bluesky_post_joke":
-        if sum(ts > now - DAY for ts in posts) >= 6:
+        if sum(ts > now - POSTING_WINDOW for ts in posts) >= 6:
             return "daily limit"
         previous.extend(posts)
     if spacing and previous and now - max(previous) < spacing:
