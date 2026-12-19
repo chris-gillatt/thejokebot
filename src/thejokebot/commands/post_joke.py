@@ -13,6 +13,7 @@ import regex
 from thejokebot import denylist as joke_denylist
 from thejokebot import config as runtime_config
 from thejokebot import providers as joke_providers
+from thejokebot import posting_intent
 from thejokebot import state as bot_state
 from thejokebot.runtime import login_client
 from thejokebot.commands.dashboard_provider_telemetry import FIELDS
@@ -387,6 +388,7 @@ def _apply_posting_state_updates(
             post_cid=post_cid,
             hashtags=hashtags_for_post,
         )
+        posting_intent.complete(latest_state, post_uri)
         bot_state.advance_posting_tag_offset(
             latest_state,
             1,
@@ -415,6 +417,16 @@ def _provider_order_for_run(state: dict, override: str | None) -> tuple[list[str
     )
 
 
+def _reconcile_pending(state, pool_size):
+    pending = state.get("posting", {}).get("pending")
+    client = None
+    if pending is not None:
+        client, _ = login_client()
+        posting_intent.reconcile(client, pending, pool_size)
+        state = bot_state.load_state(required="posting")
+    return state, client
+
+
 def main():
     state = bot_state.load_state(required="posting")
     cutoff = get_current_epoch() - (DAYS_LIMIT * 86400)
@@ -426,6 +438,12 @@ def main():
     tag_similarity_groups = tag_runtime["tag_similarity_groups"]
     posting_hashtag_pool = tag_runtime["tag_pool"]
     tag_pool_source = tag_runtime["tag_pool_source"]
+
+    run_id = os.getenv("TJB_POSTING_RUN_ID")
+    state, client = _reconcile_pending(state, len(posting_hashtag_pool))
+    if run_id and any(item.get("run_id") == run_id for item in state["posted_jokes"]):
+        print("This workflow run already has a posting receipt.")
+        return
 
     tag_offset = bot_state.get_posting_tag_offset(state)
     shuffled_pool = shuffle_posting_hashtags(
@@ -495,13 +513,19 @@ def main():
     facets = build_hashtag_facets(joke, hashtags_for_post)
 
     try:
-        client, _ = login_client()
+        if client is None:
+            client, _ = login_client()
         handle = getattr(client.me, "handle", "")
         display_identity = f"@{handle}" if handle else "@unknown"
         print(
             f"Posting as {display_identity} via '{used_provider}': {repr(joke_with_tags)}"
         )
-        post = client.send_post(text=joke_with_tags, facets=facets)
+        if run_id:
+            post = posting_intent.publish(
+                client, run_id, joke_with_tags, facets, used_provider, starting_provider
+            )
+        else:
+            post = client.send_post(text=joke_with_tags, facets=facets)
         print("Joke successfully posted!")
 
         post_uri = getattr(post, "uri", None)

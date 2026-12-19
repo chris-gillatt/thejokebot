@@ -58,7 +58,11 @@ jobs:
           BLUESKY_SESSION_PERSIST_ENABLED: "true"
           BLUESKY_SESSION_FILE_PATH: .agent-tmp/bluesky_session.txt
           API_NINJAS_API_KEY: ${{ secrets.API_NINJAS_API_KEY }}
-        run: thejokebot-post-joke
+          TJB_POSTING_RUN_ID: ${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          thejokebot-post-joke
 
       - name: Encrypt Bluesky session cache
         if: always()

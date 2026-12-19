@@ -5,6 +5,7 @@ import argparse
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import PurePosixPath
 
@@ -99,21 +100,49 @@ def persist(
         return False
 
     _run_git(["commit", "-m", commit_message])
-    for attempt in range(1, max_attempts + 1):
-        _run_git(["pull", "--rebase", remote, branch])
-        result = subprocess.run(  # NOSONAR -- fixed remote/branch, shell disabled.
-            ["git", "push", remote, f"HEAD:{branch}"],
-            check=False,
-            text=True,
-        )
-        if result.returncode == 0:
-            print("Workflow state committed and pushed.")
-            return True
-        if attempt == max_attempts:
-            break
-        print(f"Push rejected, retrying ({attempt}/{max_attempts})...")
+    return _publish(remote, branch, max_attempts)
 
-    raise PersistenceError(f"Push failed after {max_attempts} attempts.")
+
+def _publish(remote: str, branch: str, max_attempts: int) -> bool:
+    for attempt in range(1, max_attempts + 1):
+        try:
+            _run_git(["pull", "--rebase", remote, branch], capture_output=True)
+        except subprocess.CalledProcessError as error:
+            print(error.stderr, file=sys.stderr)
+            diagnostic = (error.stderr or "").lower()
+            if not any(
+                marker in diagnostic
+                for marker in (
+                    "failed to connect",
+                    "couldn't connect",
+                    "could not resolve host",
+                    "connection reset",
+                    "timed out",
+                    "returned error: 502",
+                    "returned error: 503",
+                    "returned error: 504",
+                )
+            ):
+                raise
+            operation = "pull"
+        else:
+            result = subprocess.run(  # NOSONAR -- fixed remote/branch, shell disabled.
+                ["git", "push", remote, f"HEAD:{branch}"],
+                check=False,
+                text=True,
+            )
+            if result.returncode == 0:
+                print("Workflow state committed and pushed.")
+                return True
+            operation = "push"
+        if attempt < max_attempts:
+            delay = 5 * 2 ** min(attempt - 1, 3)
+            print(
+                f"Git {operation} failed, retrying in {delay}s ({attempt}/{max_attempts})..."
+            )
+            time.sleep(delay)
+
+    raise PersistenceError(f"State publication failed after {max_attempts} attempts.")
 
 
 def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:

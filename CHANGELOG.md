@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.3 - 2026-12-19
+
+- Retry transient Git pulls and space out publication retries across workflows.
+- Reserve scheduled posts on main before sending so the next runner can recover
+  a verified Bluesky receipt after a lost checkpoint. Restore the missing
+  18 December 20:05 UTC receipt and tag advance without repeating the post.
+
 ## 2.6.2 - 2026-12-07
 
 - Update the locked idna and regex dependencies and refresh Chart.js to 4.6.3.

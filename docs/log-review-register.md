@@ -48,6 +48,23 @@ explicit decisions with their date and rationale. Register maintenance does not
 authorise fixes, account changes or automatic issue creation. Any security or
 operational change outside an entry's scope needs its own assessment.
 
+## Latest review — 19 December 2026, 10:54 SGT
+
+The incident review covered failed runs created since midnight SGT and
+reconciled the affected posting attempt with the public Bluesky feed,
+`main` at `015a8a52` and the 08:41 SGT dashboard snapshot. The Actions API
+returned one failed run in that morning window.
+
+The accompanying seven-day log sample had readable logs for 20 of 273
+discovered runs, all attempt 1. It included posting, follows and likes,
+reports, dashboard, API usage, repost review, provider health, PR auto-merge,
+follow fellows, CodeQL, Ruff, runtime configuration validation, Python tests
+and Dependabot's submodule update. Dependabot's Actions, npm and pip update
+runs were outside the selected sample. The excerpt cap omitted 78 matching
+lines from the sample. Earlier rerun attempts, older runs
+rerun within the window and workflows absent from the inventory were outside
+coverage. The assessment focused on LR-009. Prior entries were not reassessed.
+
 ## LR-001 — Duplicate joke candidates
 
 **Status:** Expected behaviour; explicitly accepted by the maintainer on
@@ -186,6 +203,46 @@ boundaries and retain parent totals. The live reporter persisted a complete
 **Revisit when:** a repaired test run emits foreign telemetry, or inventory is
 truncated despite fitting the query budget and timestamp bounds. Legitimate
 budget exhaustion must still be reported as incomplete, not silenced.
+
+## LR-009 — Posting receipt lost after Git transport failure
+
+**Status:** Receipt restored and recovery tested locally on 19 December 2026.
+Awaiting production observation.
+**Owner:** `chris-gillatt`.
+
+At 20:05 UTC on 18 December, the runner failed to connect to GitHub twice
+during checkout, which then recovered. The posting command successfully
+[published to Bluesky](https://bsky.app/profile/thejokebot.bsky.social/post/3n4xs6dicm22y).
+The persistence step validated the checkpoint and created local commit
+`54d8672`, but its first `git pull --rebase` hit the same transport error.
+The step stopped before pushing. At the time, the three-attempt loop retried
+failed pushes but exited on the first failed pull. This was one affected attempt
+with three Git connection errors. The logs establish a runner-to-GitHub
+connection failure, with the underlying cause unconfirmed.
+
+Evidence: [posting run 50378031548, attempt 1, persistence step](https://github.com/chris-gillatt/thejokebot/actions/runs/50378031548/job/155422352944#step:10)
+at `d95cf21832c5cf98f25ae7cf7dea1c79b15b1b71`. GitHub returned no
+recovery artefact or reachable commit for the failed attempt. The
+[next scheduled run](https://github.com/chris-gillatt/thejokebot/actions/runs/50416278324)
+published a different joke and saved its own receipt. Posting state at `015a8a52`
+lacked the earlier post's URI, CID and duplicate-check key. Both posts used
+the same tags, consistent with the earlier tag rotation being lost. The
+[dashboard snapshot](https://github.com/chris-gillatt/thejokebot/commit/b89aaac58d95f8cf3e1c131e5d7c11b7f795435f)
+flagged uncertain persistence and recorded the slot as missed.
+
+The verified receipt and tag advance restored all 42 slots in the original
+seven-day delivery window. In a local simulation using separate Git checkouts,
+the next runner recovered an accepted post after a lost create response.
+Scheduled posts now require a pushed reservation. The shared Git helper
+backs off after transient pull errors and failed pushes. The local transaction
+work in [#136](https://github.com/chris-gillatt/thejokebot/issues/136),
+[#137](https://github.com/chris-gillatt/thejokebot/issues/137) and
+[#138](https://github.com/chris-gillatt/thejokebot/issues/138) still requires
+live reconciliation if social or moderation receipts fail to reach main.
+
+**Review trigger:** Check the next scheduled publication and dashboard
+refresh for the reservation, final receipt and restored delivery slot.
+Reassess on any failed persistence step or unresolved posting reservation.
 
 ## Related records
 

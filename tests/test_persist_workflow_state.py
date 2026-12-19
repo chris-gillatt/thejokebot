@@ -122,8 +122,8 @@ def test_persist_commits_rebases_and_pushes_declared_changes():
     assert run_git.call_args_list == [
         mock.call(["add", "--all", "--", "state/social_state.json"]),
         mock.call(["commit", "-m", "chore: state"]),
-        mock.call(["pull", "--rebase", "origin", "main"]),
-        mock.call(["pull", "--rebase", "origin", "main"]),
+        mock.call(["pull", "--rebase", "origin", "main"], capture_output=True),
+        mock.call(["pull", "--rebase", "origin", "main"], capture_output=True),
     ]
     assert run.call_count == 2
 
@@ -280,3 +280,35 @@ def test_persist_fails_closed_on_same_file_rebase_conflict(tmp_path, monkeypatch
         _git(remote, f"--git-dir={remote}", "show", "main:state/social.json")
         == "remote state\n"
     )
+
+
+@pytest.fixture(autouse=True)
+def retry_sleep(monkeypatch):
+    sleep = mock.Mock()
+    monkeypatch.setattr(persist_workflow_state.time, "sleep", sleep)
+    return sleep
+
+
+def test_transient_pull_retries_before_push(retry_sleep):
+    error = subprocess.CalledProcessError(
+        1, "git", stderr="Failed to connect to github.com"
+    )
+    with (
+        mock.patch.object(persist_workflow_state, "_assert_only_declared_changes"),
+        mock.patch.object(
+            persist_workflow_state, "_changed_paths", return_value={"state.json"}
+        ),
+        mock.patch.object(
+            persist_workflow_state,
+            "_run_git",
+            side_effect=[None, None, error, error, None],
+        ),
+        mock.patch.object(
+            persist_workflow_state.subprocess, "run", return_value=_completed()
+        ) as push,
+    ):
+        assert persist_workflow_state.persist(
+            ["state.json"], commit_message="state", branch="main"
+        )
+    assert retry_sleep.call_args_list == [mock.call(5), mock.call(10)]
+    push.assert_called_once()

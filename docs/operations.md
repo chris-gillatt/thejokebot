@@ -524,6 +524,23 @@ Repair invalid state in a new commit on top of current `main`, checking
 Bluesky before retrying any action whose outcome is uncertain. An earlier
 checkpoint can omit actions Bluesky has already accepted.
 
+The posting workflow saves a pending record key, timestamp, text digest,
+provider metadata and workflow run ID on main before sending. A failed
+reservation stops publication. On startup the bot checks a pending key
+against the signed-in account. A matching record restores its original
+publication time, joke history, provider and tag rotation. Only an explicit
+RecordNotFound clears an absent reservation. Other lookup failures or
+mismatches stop posting for investigation. A saved run ID prevents a rerun
+from publishing twice while its receipt is retained. Local invocations
+without TJB_POSTING_RUN_ID use the existing direct send path.
+
+The shared Git helper allows three attempts by default with five and ten
+seconds of backoff. It retries recognised transient pull failures and failed
+pushes. A rebase conflict stops publication for manual reconciliation.
+For social and moderation activity, verify completed actions against live
+records when persistence fails. Automatic recovery by record key here
+covers scheduled jokes.
+
 Use domain-scoped locked transactions for runtime state changes. Retain
 confirmed action receipts, retry queues and notification checkpoints. Preserve
 existing workflow entry points, environment settings, action caps and schedules
