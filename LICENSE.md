@@ -1,4 +1,4 @@
-MIT License (see BRAND.md for the brand policy)
+MIT License (see the [brand policy](BRAND.md))
 
 Copyright (c) 2026 Chris Gillatt
 
