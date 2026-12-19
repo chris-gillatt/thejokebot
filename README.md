@@ -45,7 +45,6 @@ Dependabot update and dependency-graph jobs are also available in [Actions](http
 
 | Workflow | Status |
 |---|---|
-| Provider health | <a href="https://github.com/chris-gillatt/thejokebot/actions/workflows/provider_health_check.yml"><img src="https://github.com/chris-gillatt/thejokebot/actions/workflows/provider_health_check.yml/badge.svg" alt="Provider health" /></a> |
 | API usage report | <a href="https://github.com/chris-gillatt/thejokebot/actions/workflows/api_usage_report.yml"><img src="https://github.com/chris-gillatt/thejokebot/actions/workflows/api_usage_report.yml/badge.svg" alt="API usage report" /></a> |
 | Dependabot auto-merge | <a href="https://github.com/chris-gillatt/thejokebot/actions/workflows/dependabot-auto-merge.yml"><img src="https://github.com/chris-gillatt/thejokebot/actions/workflows/dependabot-auto-merge.yml/badge.svg" alt="Dependabot auto-merge" /></a> |
 

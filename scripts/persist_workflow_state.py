@@ -150,6 +150,8 @@ def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "paths", nargs="+", help="Repository-relative files or directories to persist."
     )
+    parser.add_argument("--finish", action="store_true")
+    parser.add_argument("--stage-recovery", action="store_true")
     parser.add_argument("--commit-message", required=True)
     parser.add_argument("--branch", default=os.getenv("GITHUB_REF_NAME", "main"))
     parser.add_argument("--remote", default="origin")
@@ -159,6 +161,14 @@ def _parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(arguments: Sequence[str] | None = None) -> int:
     args = _parse_args(arguments)
+    if args.stage_recovery:
+        from thejokebot.recovery import stage_checkpoint
+
+        stage_checkpoint(args.paths)
+    if args.finish:
+        from thejokebot.recovery import finish
+
+        finish(args.paths)
     try:
         persist(
             args.paths,

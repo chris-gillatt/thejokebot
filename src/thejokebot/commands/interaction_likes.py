@@ -11,6 +11,7 @@ from atproto import models
 from atproto_client.exceptions import BadRequestError
 from colorama import Fore, Style
 
+from thejokebot import activity
 from thejokebot import config as runtime_config
 from thejokebot import state as bot_state
 from thejokebot import state_transactions
@@ -184,6 +185,9 @@ def _process_page(
         if candidate is None:
             continue
         reason, uri, cid = candidate
+        if not dry_run and not activity.take("like"):
+            summary["likes_deferred"] = True
+            break
         if not _like_notification(client, reason, uri, cid, dry_run, summary):
             continue
 
@@ -253,6 +257,8 @@ def like_replies(
         if page_new_likes > 0 and not dry_run:
             _checkpoint_likes(state, already_liked - previous_likes)
 
+        if summary.get("likes_deferred"):
+            break
         if stop_paging:
             completed_scan = True
             break

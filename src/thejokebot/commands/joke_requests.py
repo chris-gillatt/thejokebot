@@ -6,6 +6,7 @@ from datetime import datetime
 
 from atproto import models
 
+from thejokebot import activity
 from thejokebot import config as runtime_config
 from thejokebot import denylist as joke_denylist
 from thejokebot import providers as joke_providers
@@ -258,6 +259,9 @@ def reply_to_joke_requests(client, username, state, dry_run, summary=None):
             _checkpoint_reply(state, uri)
             replied_uris.add(uri)
             continue
+        if not activity.take("reply"):
+            summary["joke_replies"] = replied_count
+            return replied_count
         joke, encoded, provider, _starting_provider, failures, _cutoff = (
             select_reply_joke(state, used_b64s)
         )

@@ -2,6 +2,15 @@
 
 ## 2.6.3 - 2026-12-19
 
+- Serialise moderation with posting and social writes. Expire stale work,
+  space scheduled actions and reserve rolling allowances on main so queued
+  jobs cannot spend the same capacity after an outage.
+- Persist follow and unfollow intentions before mutations. Recover verified
+  checkpoint sections automatically from seven-day GitHub Actions artefacts
+  after failed Git publication, preserving subsequent state.
+- Record provider availability during posting and probe stale providers
+  separately in that job. Give API usage and dashboard collection independent
+  queues and show deferred work and recovery in Operations.
 - Retry transient Git pulls and space out publication retries across workflows.
 - Reserve scheduled posts on main before sending so the next runner can recover
   a verified Bluesky receipt after a lost checkpoint. Restore the missing

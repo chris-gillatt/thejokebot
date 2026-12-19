@@ -223,13 +223,16 @@ def component_observations(
             components.append(
                 {
                     "name": f"{provider} availability",
-                    "workflow": "provider_health_check",
+                    "workflow": "bluesky_post_joke",
+                    "expected_interval_hours": 24,
                     "observed_at": _epoch(health.get("last_check_at")),
                 }
             )
     for item in components:
         workflow = workflows.get(item.get("workflow"), {})
-        interval = workflow.get("expected_interval_hours")
+        interval = item.get(
+            "expected_interval_hours", workflow.get("expected_interval_hours")
+        )
         item["expected_interval_hours"] = interval
         observed = item["observed_at"]
         item["overdue"] = bool(

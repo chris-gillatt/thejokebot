@@ -1,14 +1,10 @@
-"""
-Update provider health check state.
+"""Combine live posting observations with occasional probes of unused providers."""
 
-This script is called by the provider_health_check.yml workflow after running
-health tests. It records check results (success/failure) and tracks consecutive
-failures to detect provider outages.
-"""
-
+import json
 import os
 import sys
 import time
+from pathlib import Path
 
 from thejokebot import providers as joke_providers
 from thejokebot import state as bot_state
@@ -99,6 +95,27 @@ def _critical_failures(health_checks: dict) -> list[tuple[str, int]]:
     ]
 
 
+def refresh(observed, now):
+    checks = bot_state.load_state(required="provider_health")["provider"][
+        "health_checks"
+    ]
+    results = {}
+    for name in ALL_PROVIDERS:
+        if name in observed and (
+            name != "api_ninjas" or os.getenv("API_NINJAS_API_KEY", "").strip()
+        ):
+            results[name] = {
+                "check_at": now,
+                "configured": True,
+                "success": observed[name],
+            }
+        elif now - (checks.get(name, {}).get("last_check_at") or 0) >= 86400:
+            results[name] = check_provider_health(name)
+    bot_state.update_state(
+        lambda latest: _apply_health_results(latest, results), domains="provider_health"
+    )
+
+
 def main():
     """Run health checks and update provider health state."""
     health_results = {}
@@ -136,4 +153,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if os.getenv("TJB_GUARDED") == "true":
+        refresh(
+            json.loads(Path(".agent-tmp/providers.json").read_text()), int(time.time())
+        )
+    else:
+        main()

@@ -8,7 +8,7 @@ from atproto import models
 from atproto_client.exceptions import BadRequestError
 
 from thejokebot import state as bot_state
-from thejokebot import state_transactions
+from thejokebot import activity, state_transactions
 from thejokebot.runtime import get_nested_value, retry_network_call
 
 _COLLECTION = "app.bsky.graph.follow"
@@ -196,14 +196,78 @@ def follow_account(client, state: dict | None, did: str, source: str) -> bool:
 
 def reconcile_pending_follows(client, state: dict) -> None:
     """Confirm accepted follow writes whose local checkpoint did not complete."""
+    if activity.enabled():
+        reconcile_unfollows(client, state)
     latest = bot_state.load_state(required="social")
     pending = copy.deepcopy(
         latest.get("follow_tracking", {}).get("pending_follows", {})
     )
     state.setdefault("follow_tracking", {})["pending_follows"] = copy.deepcopy(pending)
+    absent = {}
     for did, intent in pending.items():
         existing = _record_at_key(client, client.me.did, intent)
         if existing is None:
+            if intent.get("reserved"):
+                absent[did] = intent
             continue
         _verify_existing_record(existing, intent)
         _checkpoint_follow(state, did, intent)
+    if absent:
+        # A dead runner can leave an entire unsent batch behind. Reconsider
+        # eligibility on a future scan instead of retrying obsolete candidates.
+        def discard(latest):
+            current = latest["follow_tracking"]["pending_follows"]
+            for did, expected in absent.items():
+                if current.get(did) == expected:
+                    del current[did]
+
+        state_transactions.apply(state, discard, domains="social")
+
+
+def reserve_batch(client, dids, source, dry_run):
+    """Commit deterministic record intents before sending any of the batch."""
+    if dry_run or not activity.enabled() or not dids:
+        return len(dids)
+    count = activity.take("follow", len(dids))
+    if count:
+
+        def prepare(latest):
+            for did in dids[:count]:
+                intent = _prepare_intent(latest, client.me.did, did, source)
+                intent["reserved"] = True
+
+        bot_state.update_state(prepare, domains="social")
+        # Creator follows may follow a checkpointed joke reply.
+        activity.checkpoint("posting", "social")
+    return count
+
+
+def reconcile_unfollows(client, working):
+    """An interrupted deletion is confirmed only by absence at its original key."""
+    pending = working["unfollow_history"].get("pending", {})
+    if not pending:
+        return
+    repo = client.me.did
+    prefix = f"at://{repo}/{_COLLECTION}/"
+    deleted = []
+    for did, uri in pending.items():
+        if not uri.startswith(prefix):
+            raise ValueError("Unexpected pending unfollow account")
+        record = _record_at_key(client, repo, {"rkey": uri.removeprefix(prefix)})
+        if record is None:
+            deleted.append(did)
+        elif (
+            get_nested_value(record, "uri") != uri
+            or get_nested_value(record, "value", "subject") != did
+        ):
+            raise ValueError("Pending unfollow record mismatch")
+
+    def confirm(latest):
+        if latest["unfollow_history"].get("pending") != pending:
+            raise ValueError("Pending unfollows changed during reconciliation")
+        for did in deleted:
+            bot_state.record_unfollow(latest, did)
+        latest["unfollow_history"].pop("pending")
+        bot_state.prune_unfollow_history(latest)
+
+    state_transactions.apply(working, confirm, domains="social")

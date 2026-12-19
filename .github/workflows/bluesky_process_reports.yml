@@ -11,11 +11,13 @@ on:
         default: false
 
 concurrency:
-  group: moderation_state_writer
+  group: joke_and_social_state_writer
+  queue: max
   cancel-in-progress: false
 
 permissions:
   contents: write
+  actions: read
   pull-requests: write
 
 jobs:
@@ -54,7 +56,18 @@ jobs:
           BLUESKY_SESSION_CACHE_KEY: ${{ secrets.BLUESKY_SESSION_CACHE_KEY }}
         run: scripts/restore_bluesky_session.sh
 
+      - name: Reconcile interrupted writer and reserve activity
+        id: guard
+        if: ${{ !(inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m scripts.guard_workflow
+
       - name: Process #report replies
+        if: inputs.dry_run || steps.guard.outputs.allowed == 'true'
         id: reports
         env:
           BLUESKY_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
@@ -81,18 +94,19 @@ jobs:
           key: bluesky-session-v2-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Persist report checkpoint state
+        id: checkpoint
         if: always() && (steps.reports.outcome == 'success' || steps.reports.outcome == 'failure') && !inputs.dry_run
         run: |
           python -c 'import json; from pathlib import Path; payload = json.loads(Path("state/moderation_state.json").read_text()); assert isinstance(payload, dict), "Moderation state must be a JSON object"'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/persist_workflow_state.py \
+          python -m scripts.persist_workflow_state --stage-recovery \
             --commit-message "chore(reports): update report checkpoint state; GH run: ${GITHUB_RUN_NUMBER}" \
             state/moderation_state.json
 
       - name: Create denylist PRs for new reports
         id: delivery
-        if: success() && !inputs.dry_run
+        if: success() && steps.guard.outputs.allowed == 'true' && !inputs.dry_run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BLUESKY_REPORT_OUTPUT: .agent-tmp/report_proposals.json
@@ -102,10 +116,21 @@ jobs:
           thejokebot-create-report-prs
 
       - name: Persist report delivery receipts
-        if: always() && (steps.delivery.outcome == 'success' || steps.delivery.outcome == 'failure') && !inputs.dry_run
+        id: receipts
+        if: always() && steps.checkpoint.outcome == 'success'
         run: |
           test "$(git branch --show-current)" = main
           python -c 'import json; from pathlib import Path; payload = json.loads(Path("state/moderation_state.json").read_text()); assert isinstance(payload, dict), "Moderation state must be a JSON object"'
-          python scripts/persist_workflow_state.py \
+          python -m scripts.persist_workflow_state --finish \
             --commit-message "chore(reports): persist verified proposal deliveries; GH run: ${GITHUB_RUN_NUMBER}" \
             state/moderation_state.json
+
+      - name: Retain failed checkpoint for unattended recovery
+        if: always() && (steps.checkpoint.outcome == 'failure' || steps.receipts.outcome == 'failure') && hashFiles('.agent-tmp/recovery.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .agent-tmp/recovery.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error

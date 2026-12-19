@@ -41,7 +41,6 @@ class RepositoryPathTests(unittest.TestCase):
             "bluesky_follow_fellows.yml": "state/social_state.json",
             "bluesky_unfollow.yml": "state/social_state.json",
             "bluesky_process_reports.yml": "state/moderation_state.json",
-            "provider_health_check.yml": "state/provider_health_state.json",
             "bluesky_dashboard.yml": "dashboard/data",
             "bluesky_manage_starter_pack.yml": ("resources/jokebot_starter_pack.json"),
         }
@@ -54,7 +53,10 @@ class RepositoryPathTests(unittest.TestCase):
         for name, declared_domain in declared_domains.items():
             with self.subTest(workflow=name):
                 workflow = workflows[name]
-                self.assertIn("python scripts/persist_workflow_state.py", workflow)
+                self.assertRegex(
+                    workflow,
+                    r"python (?:scripts/persist_workflow_state.py|-m scripts.persist_workflow_state --finish)",
+                )
                 self.assertIn(declared_domain, workflow)
 
         posting = workflows["bluesky_post_joke.yml"]
@@ -75,6 +77,7 @@ class RepositoryPathTests(unittest.TestCase):
             "bluesky_unfollow.yml",
             "bluesky_review_reposts.yml",
             "bluesky_check_transport.yml",
+            "bluesky_process_reports.yml",
             "bluesky_acknowledge_starter_packs.yml",
         ):
             with self.subTest(concurrency_workflow=name):

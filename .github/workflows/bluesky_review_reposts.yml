@@ -23,6 +23,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
   issues: write
 
 jobs:
@@ -53,7 +54,18 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
           python -m pip install --no-deps --no-build-isolation --editable .
 
+      - name: Reconcile interrupted writer and reserve activity
+        id: guard
+        if: ${{ !((github.event_name == 'workflow_dispatch' && inputs.preview)) }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m scripts.guard_workflow
+
       - name: Discover or handle a review
+        if: (github.event_name == 'workflow_dispatch' && inputs.preview) || steps.guard.outputs.allowed == 'true'
         id: reposts
         env:
           BLUESKY_USERNAME: ${{ vars.BLUESKY_USERNAME }}
@@ -91,6 +103,7 @@ jobs:
           retention-days: 7
 
       - name: Persist review state even after a failed action
+        id: checkpoint
         if: >-
           always() &&
           (steps.reposts.outcome == 'success' || steps.reposts.outcome == 'failure') &&
@@ -100,6 +113,16 @@ jobs:
           python -c 'import json; from pathlib import Path; payload = json.loads(Path("state/social_state.json").read_text()); assert isinstance(payload, dict), "Social state must be a JSON object"'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/persist_workflow_state.py \
+          python -m scripts.persist_workflow_state --finish \
             --commit-message "chore(reposts): persist review outcomes; GH run: ${GITHUB_RUN_NUMBER}" \
             state/social_state.json
+
+      - name: Retain failed checkpoint for unattended recovery
+        if: always() && steps.checkpoint.outcome == 'failure' && hashFiles('.agent-tmp/recovery.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .agent-tmp/recovery.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error

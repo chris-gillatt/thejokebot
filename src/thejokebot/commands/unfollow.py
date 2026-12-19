@@ -4,6 +4,7 @@ import json
 import re
 import requests
 import atproto_client.exceptions
+from thejokebot import activity, follow_records
 from thejokebot import config as runtime_config
 from thejokebot import content_creators
 from colorama import Fore, Style
@@ -245,6 +246,7 @@ def _prepare_unfollow_candidates(
 
 def _checkpoint_unfollow(did):
     def record(latest_state):
+        latest_state["unfollow_history"].get("pending", {}).pop(did, None)
         _state.record_unfollow(latest_state, did)
         _state.prune_unfollow_history(latest_state)
 
@@ -312,6 +314,16 @@ def _execute_unfollow_loop(
     failed_count = 0
     skipped_missing_uri = 0
     stop_early = False
+
+    if activity.enabled() and not dry_run and to_unfollow:
+
+        def reserve(latest):
+            latest["unfollow_history"]["pending"] = {
+                did: following_map[did] for did in to_unfollow if following_map.get(did)
+            }
+
+        _state.update_state(reserve, domains="social")
+        activity.checkpoint("social")
 
     for i, did in enumerate(to_unfollow, start=1):
         masked_did = mask_sensitive(did)
@@ -397,6 +409,10 @@ def unfollow_users():
             f"{Fore.YELLOW}Fetching followers and following for account.{Style.RESET_ALL}"
         )
 
+        if activity.enabled() and not dry_run:
+            follow_records.reconcile_pending_follows(
+                client, _state.load_state(required="social")
+            )
         followers = fetch_paginated_data(
             client.get_followers,
             user_did,

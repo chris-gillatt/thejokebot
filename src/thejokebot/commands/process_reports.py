@@ -9,6 +9,7 @@ from pathlib import Path
 import requests
 import atproto_client.exceptions
 
+from thejokebot import activity
 from thejokebot import config as runtime_config
 from thejokebot import denylist as joke_denylist
 from thejokebot import state as bot_state
@@ -519,6 +520,8 @@ def main() -> None:
     for proposal in pending if not dry_run else []:
         reply_uri = proposal.get("source_reply_uri")
         if reply_uri and reply_uri not in acknowledged_uris:
+            if not activity.take("acknowledge"):
+                break
             success, should_retry = acknowledge_report(client, proposal)
             masked_reply_uri = mask_sensitive(reply_uri)
             if success:

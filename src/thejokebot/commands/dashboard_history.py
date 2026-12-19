@@ -30,7 +30,6 @@ TRACKED_WORKFLOWS = {
     "bluesky_validate_unfollow_ignore",
     "codeql",
     "pr_auto_merge",
-    "provider_health_check",
     "python_tests",
     "ruff_quality",
     "validate_runtime_config",

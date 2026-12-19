@@ -10,6 +10,7 @@ import requests
 import atproto_client.exceptions
 import regex
 
+from thejokebot import activity
 from thejokebot import denylist as joke_denylist
 from thejokebot import config as runtime_config
 from thejokebot import providers as joke_providers
@@ -567,6 +568,7 @@ def main():
                 }
             )
         )
+        activity.observe_providers(provider_candidates)
         bot_state.update_state(
             lambda latest_state: _apply_posting_state_updates(
                 latest_state,

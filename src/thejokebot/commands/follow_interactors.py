@@ -11,7 +11,11 @@ from thejokebot import config as runtime_config
 from thejokebot import content_creators
 from thejokebot import state as bot_state
 from thejokebot.follow_candidates import eligible_follow_candidate_dids
-from thejokebot.follow_records import follow_account, reconcile_pending_follows
+from thejokebot.follow_records import (
+    follow_account,
+    reconcile_pending_follows,
+    reserve_batch,
+)
 from thejokebot.followers import IncompletePaginationError
 from thejokebot.runtime import get_nested_value, mask_sensitive, retry_network_call
 
@@ -93,6 +97,7 @@ def _follow_did_list(
     summary.setdefault("interaction_added", 0)
     summary.setdefault("failed", 0)
     followed_count = 0
+    to_follow = to_follow[: reserve_batch(client, to_follow, "interaction", dry_run)]
     for index, did in enumerate(to_follow, start=1):
         masked_did = mask_sensitive(did)
         print(

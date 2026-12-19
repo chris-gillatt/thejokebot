@@ -8,7 +8,11 @@ from thejokebot import config as runtime_config
 from thejokebot import state as bot_state
 from thejokebot.discovery_feeds import eligible_author_dids, fetch_saved_feed_users
 from thejokebot.follow_candidates import eligible_follow_candidate_dids
-from thejokebot.follow_records import follow_account, reconcile_pending_follows
+from thejokebot.follow_records import (
+    follow_account,
+    reconcile_pending_follows,
+    reserve_batch,
+)
 from thejokebot.runtime import (
     get_runtime_controls,
     login_client,
@@ -206,6 +210,10 @@ def main():
         overall_limit=follow_target,
     )
 
+    granted = reserve_batch(
+        client, [did for _, did in selected_users], "discovery", dry_run
+    )
+    selected_users = selected_users[:granted]
     print("\nFinal discovery-source breakdown:")
     tag_counts = {tag: 0 for tag in source_order}
     for tag, _ in selected_users:

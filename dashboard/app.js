@@ -1075,6 +1075,16 @@ function renderModerationActivity() {
 }
 
 function operationalAlertText(alert) {
+  if (alert.kind === "monitor_unavailable") return `${displayName(alert.workflow)} observations unavailable`;
+  if (alert.kind === "writer_activity") {
+    const labels = {
+      expired: "Expired runs skipped", spacing: "Runs skipped for spacing",
+      "monthly limit": "Monthly maintenance repeats skipped", "daily limit": "Daily posting limit reached",
+      recovered: "Checkpoints recovered", interrupted: "Interrupted writers without a recovery file",
+      pending: "Writer reservations awaiting completion", deferred: "Runs with deferred activity"
+    };
+    return `${labels[alert.reason] || "Writer events"} (${alert.count})`;
+  }
   if (alert.kind === "api_usage") {
     return `${numberFormat.format(alert.count)} API usage warning${alert.count === 1 ? "" : "s"}; inspect the API usage panel`;
   }

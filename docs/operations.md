@@ -297,7 +297,7 @@ unavailable, blocked, muted or labelled content cannot publish. Wait for the
 bot's confirmation comment: closing an issue is approval, not proof of success.
 GitHub email delivery depends on notification settings.
 
-All seven workflows sharing the social/posting state lock use `queue: max`,
+All eight workflows sharing the social/posting state lock use `queue: max`,
 retaining up to 100 waiting runs without cancelling a running writer. GitHub's
 default single pending slot otherwise replaces older waiting issue events;
 runs beyond the 100-slot limit can still be cancelled.
@@ -536,10 +536,58 @@ without TJB_POSTING_RUN_ID use the existing direct send path.
 
 The shared Git helper allows three attempts by default with five and ten
 seconds of backoff. It retries recognised transient pull failures and failed
-pushes. A rebase conflict stops publication for manual reconciliation.
-For social and moderation activity, verify completed actions against live
-records when persistence fails. Automatic recovery by record key here
-covers scheduled jokes.
+pushes. A rebase conflict stops publication. The next writer checks eligible recovery data before taking action.
+
+### Backlog and recovery
+
+Moderation joins the shared posting and social queue. The discovery delay
+runs before acquiring the lock. Once a live writer holds it, the writer
+checks out main, resolves an interrupted reservation, then pushes a capacity
+reservation before account actions. Previews and dry runs skip this process.
+Approved repost decisions retain their individual events and live checks.
+
+| Work | Expire scheduled run at age | Minimum spacing | Limits |
+|---|---|---|---|
+| Joke | 2 hours | 3 hours | 6 publications per rolling day |
+| Follows and likes | 90 minutes | 90 minutes | 20 follows, 10 likes and 6 joke replies per run |
+| Discovery | 6 hours | 24 hours | At most 161 follows, subject to shared capacity |
+| Reports | 4 hours | 2 hours | 6 acknowledgements per run |
+| Unfollow | End of scheduled UTC month | One reservation per UTC month | Existing monthly action cap and pacing |
+
+Age uses the original Actions run creation time, including on retries. A
+missed schedule creates no catch-up entitlement. Spacing and rolling limits
+also apply to live manual dispatches. The rolling 24-hour allowances are 200
+follows across discovery and social processing, 40 likes, 12 joke replies
+and 24 report acknowledgements. These are local anti-burst policies.
+The first ledger uses observed counts from the existing dashboard history.
+Subsequent reservations come from the writers themselves. A completed
+checkpoint releases unused capacity. Interrupted batches conservatively
+charge their full reservation. The next eligible scan can consider deferred
+work within existing lookback and eligibility limits.
+
+Each follow batch publishes deterministic record intentions. Pending
+unfollows retain the original record keys. Later social runs verify those
+records against Bluesky before recording outcomes. Like keys and live reply
+thread checks continue to protect against duplicate writes.
+
+On failed persistence the writer can upload a seven-day, unencrypted
+checkpoint artefact. Only changed sections of public operational state are
+eligible. Provider errors, credentials, session files, logs and the rest of
+the workspace are excluded. The next live writer checks the previous run,
+attempt, workflow, repository, main branch, SHA, archive digest and section
+checksums. It accepts only unchanged bases or already-applied values and
+validates all affected domains before publishing. Divergence or an
+unverifiable download stops the writer for a fresh check on the next run.
+When no artefact survives, the bot retains its reservation charges and uses
+the available live reconciliation paths. No local recovery service is needed.
+
+Operations shows recent skips, deferrals and recoveries, plus open
+reservations. Dashboard and API usage each keep one pending refresh and
+publish separate paths. Missing usage or activity monitoring does not
+prevent collection of other metrics. Posting records provider responses,
+including valid rejected candidates, and a separate best-effort step probes
+providers without observations for 24 hours. The posting receipt is saved
+before this step. Provider checks no longer have a dedicated schedule.
 
 Use domain-scoped locked transactions for runtime state changes. Retain
 confirmed action receipts, retry queues and notification checkpoints. Preserve
@@ -557,6 +605,7 @@ exists. Commit the new checkpoints before starting the instance's workflows.
 | `state/posting_state.json` | Posting history and provider/tag rotation. |
 | `state/social_state.json` | Interaction checkpoints, follow grace and unfollow history. |
 | `state/moderation_state.json` | Report and deletion checkpoints. |
+| `state/operations.json` | Writer reservations, rolling charges and recent recovery events. |
 | `state/provider_health_state.json` | Provider health counters. |
 | `resources/jokebot_denylist.json` | Permanent joke exclusions. |
 | `resources/jokebot_jokebook.json` | Offline joke fallback. |

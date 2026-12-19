@@ -11,7 +11,11 @@ from thejokebot import state_transactions
 from thejokebot.followers import FULL_GRAPH_MAX_PAGES as MAX_PAGES
 from thejokebot.followers import FULL_GRAPH_MAX_RUNTIME_SECONDS as MAX_RUNTIME_SECONDS
 from thejokebot.followers import fetch_paginated_data
-from thejokebot.follow_records import follow_account, reconcile_pending_follows
+from thejokebot.follow_records import (
+    follow_account,
+    reconcile_pending_follows,
+    reserve_batch,
+)
 from thejokebot.runtime import mask_sensitive
 
 PAGE_LIMIT = 100
@@ -135,18 +139,19 @@ def follow_back(
             f"{len(remaining_dids)} actionable follower(s), "
             f"{len(candidates)} not yet attempted.{Style.RESET_ALL}"
         )
+        granted = reserve_batch(client, candidates, "followback", dry_run)
         _follow_candidates(
             client,
             state,
-            candidates,
+            candidates[:granted],
             dry_run,
             action_delay_seconds,
             attempted_dids,
             summary,
         )
 
-        if dry_run:
-            print(f"{Fore.GREEN}Follow-back dry run completed.{Style.RESET_ALL}")
+        if dry_run or granted < len(candidates):
+            print(f"{Fore.GREEN}Follow-back pass complete.{Style.RESET_ALL}")
             return following_dids
 
         time.sleep(SETTLE_SECONDS)

@@ -57,6 +57,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      actions: read
 
     steps:
       - name: Checkout repository
@@ -88,7 +89,19 @@ jobs:
           BLUESKY_SESSION_CACHE_KEY: ${{ secrets.BLUESKY_SESSION_CACHE_KEY }}
         run: scripts/restore_bluesky_session.sh
 
+      - name: Reconcile interrupted writer and reserve activity
+        id: guard
+        if: ${{ !(inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m scripts.guard_workflow
+
       - name: Run bluesky_follow_fellows
+        id: discovery
+        if: inputs.dry_run || steps.guard.outputs.allowed == 'true'
         env:
           BLUESKY_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
@@ -113,9 +126,21 @@ jobs:
           key: bluesky-session-v2-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Persist follow grace state
+        id: checkpoint
+        if: always() && (steps.discovery.outcome == 'success' || steps.discovery.outcome == 'failure') && !inputs.dry_run
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/persist_workflow_state.py \
+          python -m scripts.persist_workflow_state --finish \
             --commit-message "chore(follow-fellows): persist follow grace state; GH run: ${GITHUB_RUN_NUMBER}" \
             state/social_state.json
+
+      - name: Retain failed checkpoint for unattended recovery
+        if: always() && steps.checkpoint.outcome == 'failure' && hashFiles('.agent-tmp/recovery.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .agent-tmp/recovery.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error

@@ -1,10 +1,12 @@
 """Collect aggregate public Bluesky metrics for the static dashboard."""
 
+import json
 import os
+from collections import Counter
 from datetime import datetime, timezone
 
 from thejokebot import state as bot_state
-from thejokebot import api_usage
+from thejokebot import activity, api_usage
 from thejokebot.commands import dashboard_engagement
 from thejokebot.commands import api_usage_report
 from thejokebot.commands import dashboard_operations
@@ -150,6 +152,46 @@ def fetch_failed_steps(
     )
 
 
+def _optional_metrics(metrics, now):
+    alerts = metrics["automation"]["alerts"]
+    try:
+        metrics["api_usage"] = api_usage_report.public_report()
+    except ValueError, OSError:
+        metrics["api_usage"] = {}
+    if not metrics["api_usage"]:
+        alerts.append(
+            {
+                "kind": "monitor_unavailable",
+                "level": "attention",
+                "workflow": "api_usage_report",
+            }
+        )
+    try:
+        ledger = json.loads(activity.LEDGER.read_text())
+        events = Counter(
+            e["reason"] for e in ledger["events"] if e["at"] > now.timestamp() - 86400
+        )
+        if ledger.get("active"):
+            events["pending"] = 1
+        for reason, count in sorted(events.items()):
+            alerts.append(
+                {
+                    "kind": "writer_activity",
+                    "level": "attention",
+                    "reason": reason,
+                    "count": count,
+                }
+            )
+    except ValueError, OSError, KeyError, TypeError:
+        alerts.append(
+            {
+                "kind": "monitor_unavailable",
+                "level": "attention",
+                "workflow": "writer activity",
+            }
+        )
+
+
 def main() -> None:
     actor = os.getenv("BLUESKY_USERNAME", "").strip()
     if not actor:
@@ -186,14 +228,14 @@ def main() -> None:
     )
     metrics = collect_metrics(
         actor,
-        bot_state.load_state(required=tuple(bot_state.STATE_FILENAMES)),
+        bot_state.load_state(required=("posting", "social", "moderation")),
         collector_existing,
         session=session,
         now=now,
         workflow_runs=workflow_runs,
         workflow_activity=workflow_activity,
     )
-    metrics["api_usage"] = api_usage_report.public_report()
+    _optional_metrics(metrics, now)
     if metrics["api_usage"].get("warnings"):
         metrics["automation"]["alerts"].append(
             {
