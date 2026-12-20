@@ -1,37 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T00:32:43.111508+00:00",
+  "generated_at": "2026-12-20T06:21:04.790107+00:00",
   "warning_percent": 80,
   "inventory_complete": true,
   "periods": {
     "1": {
-      "workflow_runs": 68,
-      "attempts": 67,
-      "attempts_with_job_time": 67,
-      "observed_job_minutes": 69.82,
-      "attempts_with_telemetry": 33,
-      "bluesky_requests": 4754,
-      "github_requests": 212,
+      "workflow_runs": 34,
+      "attempts": 33,
+      "attempts_with_job_time": 33,
+      "observed_job_minutes": 34.62,
+      "attempts_with_telemetry": 32,
+      "bluesky_requests": 4681,
+      "github_requests": 129,
       "http_429": 0
     },
     "7": {
       "workflow_runs": 309,
       "attempts": 308,
       "attempts_with_job_time": 308,
-      "observed_job_minutes": 290.92,
+      "observed_job_minutes": 292.87,
       "attempts_with_telemetry": 241,
-      "bluesky_requests": 32853,
-      "github_requests": 1245,
+      "bluesky_requests": 33253,
+      "github_requests": 1232,
       "http_429": 0
     },
     "30": {
       "workflow_runs": 626,
-      "attempts": 1343,
-      "attempts_with_job_time": 1338,
-      "observed_job_minutes": 1292.08,
-      "attempts_with_telemetry": 1038,
-      "bluesky_requests": 140022,
-      "github_requests": 10049,
+      "attempts": 1342,
+      "attempts_with_job_time": 1337,
+      "observed_job_minutes": 1289.8,
+      "attempts_with_telemetry": 1037,
+      "bluesky_requests": 139382,
+      "github_requests": 9927,
       "http_429": 0
     }
   },
@@ -41,7 +41,7 @@
       "measure": "requests",
       "seconds": 300,
       "limit": 3000,
-      "observed_peak": 605,
+      "observed_peak": 456,
       "limit_status": "unchanged",
       "warning": false
     },
@@ -85,25 +85,25 @@
   "documents": {
     "bluesky": {
       "id": "bluesky",
-      "checked_at": "2026-12-19T06:20:17.213076+00:00",
+      "checked_at": "2026-12-20T06:21:04.790107+00:00",
       "status": "unchanged",
       "sha256": "ae622112560789c2a848fd6fd5660ebcdf42bbdff78559fafbe2a41e4dd615b7"
     },
     "github_api": {
       "id": "github_api",
-      "checked_at": "2026-12-19T06:20:17.213076+00:00",
+      "checked_at": "2026-12-20T06:21:04.790107+00:00",
       "status": "changed",
       "sha256": "ac2a33c40abd637bf1a7629447e7698e2689f92bc2fd4fd1d499175db0ddfaf2"
     },
     "github_actions": {
       "id": "github_actions",
-      "checked_at": "2026-12-19T06:20:17.213076+00:00",
+      "checked_at": "2026-12-20T06:21:04.790107+00:00",
       "status": "changed",
       "sha256": "f2a6120e9127b6797fb0e157a9034ba1f2eaac4c9c217f81836f598e2cb60ed1"
     },
     "github_billing": {
       "id": "github_billing",
-      "checked_at": "2026-12-19T06:20:17.213076+00:00",
+      "checked_at": "2026-12-20T06:21:04.790107+00:00",
       "status": "changed",
       "sha256": "9152e4fbe238c21d04d0adf523ffdd2d8d139668accd296b2b35ff0a56083c51"
     }
@@ -115,17 +115,17 @@
   ],
   "github_quota": {
     "limit": 5000,
-    "remaining": 4982,
-    "reset_at": "2026-12-20T01:13:41+00:00",
-    "observed_at": "2026-12-20T00:32:58.270538+00:00",
+    "remaining": 4980,
+    "reset_at": "2026-12-20T07:20:41+00:00",
+    "observed_at": "2026-12-20T06:21:19.267133+00:00",
     "resource": "core",
     "expired": false,
     "warning": false
   },
   "coverage": {
-    "cached_attempts": 1343,
+    "cached_attempts": 1342,
     "inventory_runs": 626,
-    "telemetry_observed": 1038
+    "telemetry_observed": 1037
   },
   "scope": "Observed shared Python-client HTTP attempts only; gh CLI, third-party Actions, other clients and shared-IP activity are not counted. Server quota headers include usage outside these observations. UTC minute-bucket window estimates include an extra minute to avoid understating rolling peaks. Write points are conservative attempted-operation estimates. Public AppView has no published numeric quota. Job time excludes queue time and is not billed usage; public standard-runner compute is free, but larger runners and storage may be charged."
 }
