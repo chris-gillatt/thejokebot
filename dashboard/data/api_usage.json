@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-22T00:32:24.933638+00:00",
+  "generated_at": "2026-12-22T06:24:07.725586+00:00",
   "warning_percent": 80,
   "inventory_complete": true,
   "periods": {
     "1": {
-      "workflow_runs": 77,
-      "attempts": 76,
-      "attempts_with_job_time": 76,
-      "observed_job_minutes": 71.17,
+      "workflow_runs": 59,
+      "attempts": 59,
+      "attempts_with_job_time": 59,
+      "observed_job_minutes": 57.53,
       "attempts_with_telemetry": 34,
-      "bluesky_requests": 4554,
+      "bluesky_requests": 4734,
       "github_requests": 240,
       "http_429": 0
     },
@@ -18,20 +18,20 @@
       "workflow_runs": 323,
       "attempts": 322,
       "attempts_with_job_time": 322,
-      "observed_job_minutes": 311.92,
+      "observed_job_minutes": 313.45,
       "attempts_with_telemetry": 237,
-      "bluesky_requests": 32631,
-      "github_requests": 1255,
+      "bluesky_requests": 33029,
+      "github_requests": 1254,
       "http_429": 0
     },
     "30": {
       "workflow_runs": 597,
-      "attempts": 1370,
-      "attempts_with_job_time": 1365,
-      "observed_job_minutes": 1312.98,
-      "attempts_with_telemetry": 1038,
-      "bluesky_requests": 139532,
-      "github_requests": 9111,
+      "attempts": 1369,
+      "attempts_with_job_time": 1364,
+      "observed_job_minutes": 1312.13,
+      "attempts_with_telemetry": 1037,
+      "bluesky_requests": 139651,
+      "github_requests": 8832,
       "http_429": 0
     }
   },
@@ -41,7 +41,7 @@
       "measure": "requests",
       "seconds": 300,
       "limit": 3000,
-      "observed_peak": 453,
+      "observed_peak": 451,
       "limit_status": "unchanged",
       "warning": false
     },
@@ -115,17 +115,17 @@
   ],
   "github_quota": {
     "limit": 5000,
-    "remaining": 4982,
-    "reset_at": "2026-12-22T01:13:34+00:00",
-    "observed_at": "2026-12-22T00:32:39.856831+00:00",
+    "remaining": 4981,
+    "reset_at": "2026-12-22T07:23:43+00:00",
+    "observed_at": "2026-12-22T06:24:23.053477+00:00",
     "resource": "core",
     "expired": false,
     "warning": false
   },
   "coverage": {
-    "cached_attempts": 1370,
+    "cached_attempts": 1369,
     "inventory_runs": 597,
-    "telemetry_observed": 1038
+    "telemetry_observed": 1037
   },
   "scope": "Observed shared Python-client HTTP attempts only; gh CLI, third-party Actions, other clients and shared-IP activity are not counted. Server quota headers include usage outside these observations. UTC minute-bucket window estimates include an extra minute to avoid understating rolling peaks. Write points are conservative attempted-operation estimates. Public AppView has no published numeric quota. Job time excludes queue time and is not billed usage; public standard-runner compute is free, but larger runners and storage may be charged."
 }
