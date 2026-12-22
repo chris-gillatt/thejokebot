@@ -42,3 +42,65 @@ records the original investigation and regressions.
 The agent handling the relevant change owns re-triage when the code or the
 underlying evidence changes. The accepted findings are scoped to the behaviour
 above. Queries and findings remain enabled.
+
+## Seasonal category review
+
+Use the [seasonal category review skill](../.github/skills/seasonal-category-review/SKILL.md)
+when adding an event, adjusting its rules or checking supply before a season.
+The review is read-only and local. It needs no provider or Bluesky credentials.
+Run it from the repository root with the editable package installed.
+
+```sh
+.venv/bin/python -m thejokebot.commands.review_seasons
+.venv/bin/python -m thejokebot.commands.review_seasons --as-of 2026-12-22 --minimum-days 90
+```
+
+Use `--rules PATH` to select a different baseline or `--compare PATH` for a
+proposed rules file. Both rule sets see the same posting history, bundled
+jokebook and moderation snapshot. The date sets the cooldown reference at
+23:59:59 UTC, defaulting to today. It does not reconstruct historical state.
+The 90-day preview does not change the live 730-day duplicate check.
+
+### Editing rules
+
+[Seasonal rules](../resources/jokebot_seasonal.json) map stable lower-case
+event names to matching criteria. An event needs at least one keyword,
+combination or explicit inclusion. No image, calendar or probability is
+required. For example, a scratch file could contain the following rule.
+
+```json
+{
+  "halloween": {
+    "keywords": ["Halloween", "trick or treat"],
+    "combinations": [["pumpkin", "carving"]]
+  }
+}
+```
+
+- Each keyword is a case-insensitive literal word or phrase. Spaces accept
+  variable whitespace. Each combination requires all its phrases in any order.
+  Matching any keyword or complete combination is sufficient.
+- `include` and `exclude` are optional lists of reviewed IDs. Exclusion
+  overrides textual matches. An ID cannot appear on both lists.
+- `variant_groups` contains disjoint lists of at least two IDs for the same
+  idea within an event. Grouping affects moderation and recent use even if
+  one version has no seasonal words. Grouping alone never creates a match.
+- For a privately reviewed entry, use `review_seasons._decode(encoded)[0]`
+  in a local Python session with `from thejokebot.commands import review_seasons`.
+  Supply the encoded field directly from the local record. The ID is SHA-256
+  of the UTF-8 duplicate key after posting text sanitisation. It is a stable
+  reference, not a confidentiality measure. Keep joke bodies out of rule files.
+
+### Interpreting the report
+
+Counts use unique sanitised keys. History and bundled matches can overlap.
+`ideas` collapses reviewed variants across both sources. The history cooldown
+count considers the latest receipt across the group, including unmatched
+variants. Exactly the minimum age qualifies. `overlapping_keys` counts matches
+in multiple events. Unmatched rule IDs are absent from both input collections.
+A rule comparison counts added, removed and unchanged keys for each event.
+
+The audit excludes known denylist entries, deleted receipts, pending proposals
+and receipts linked to pending report resolution, including grouped variants.
+It cannot establish live moderation status or publication eligibility.
+Classification never triggers a post, a seasonal hashtag or a profile change.
