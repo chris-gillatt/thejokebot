@@ -2,6 +2,7 @@
 
 ## 2.6.4 - 2026-12-22
 
+- Preserve the official Santa-hat avatar for reuse at future Christmases.
 - Keep posted jokes indefinitely so older posts remain available for report
   lookup and future reuse. The 730-day duplicate check is unchanged.
 

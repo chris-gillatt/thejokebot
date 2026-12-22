@@ -10,3 +10,4 @@ below. Permission to use this artwork is governed by the
 - [Logo (PNG)](jokebot_logo.png)
 - [Logo (WebP)](jokebot_logo.webp)
 - [Logo with transparent background](jokebot_logo_transparent_bg.png)
+- [Christmas logo with Santa hat](jokebot_logo_transparent_bg_xmas.png)
