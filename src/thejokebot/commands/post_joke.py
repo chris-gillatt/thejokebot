@@ -363,7 +363,6 @@ def _apply_posting_state_updates(
     post_uri,
     post_cid,
     posting_hashtag_pool,
-    cutoff,
     hashtags_for_post=None,
 ):
     for provider_name, error, reason_counts in provider_failures:
@@ -395,8 +394,6 @@ def _apply_posting_state_updates(
             1,
             len(posting_hashtag_pool),
         )
-
-    bot_state.prune_old_jokes(latest_state, cutoff)
 
 
 def _provider_order_for_run(state: dict, override: str | None) -> tuple[list[str], str]:
@@ -580,7 +577,6 @@ def main():
                 post_uri=post_uri,
                 post_cid=post_cid,
                 posting_hashtag_pool=posting_hashtag_pool,
-                cutoff=cutoff,
                 hashtags_for_post=hashtags_for_post,
             ),
             domains="posting",

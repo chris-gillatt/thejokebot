@@ -106,13 +106,6 @@ def get_recent_b64s(state: dict, cutoff_ts: float) -> set:
     return {entry["b64"] for entry in state["posted_jokes"] if entry["ts"] > cutoff_ts}
 
 
-def prune_old_jokes(state: dict, cutoff_ts: float) -> None:
-    """Remove joke history entries older than cutoff_ts."""
-    state["posted_jokes"] = [
-        entry for entry in state["posted_jokes"] if entry["ts"] > cutoff_ts
-    ]
-
-
 def get_post_uri_index(state: dict) -> dict:
     """Map post URI to posted-jokes entries for report lookup."""
     index = {}

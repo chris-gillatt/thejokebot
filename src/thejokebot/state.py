@@ -39,7 +39,6 @@ record_provider_used = posting_state.record_provider_used
 record_failure = posting_state.record_failure
 add_posted_joke = posting_state.add_posted_joke
 get_recent_b64s = posting_state.get_recent_b64s
-prune_old_jokes = posting_state.prune_old_jokes
 get_post_uri_index = posting_state.get_post_uri_index
 get_posting_tag_offset = posting_state.get_posting_tag_offset
 advance_posting_tag_offset = posting_state.advance_posting_tag_offset

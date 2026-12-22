@@ -2044,16 +2044,6 @@ class StateJokeHistoryTests(unittest.TestCase):
         result = bot_state.get_recent_b64s(state, cutoff_ts=500)
         self.assertEqual(result, {"recent"})
 
-    def test_prune_old_jokes_removes_old_entries(self):
-        state = bot_state._default_state()
-        state["posted_jokes"] = [
-            {"ts": 1000, "b64": "recent", "provider": "icanhazdadjoke"},
-            {"ts": 1, "b64": "old", "provider": "icanhazdadjoke"},
-        ]
-        bot_state.prune_old_jokes(state, cutoff_ts=500)
-        self.assertEqual(len(state["posted_jokes"]), 1)
-        self.assertEqual(state["posted_jokes"][0]["b64"], "recent")
-
     def test_record_failure_increments_count_and_records_error(self):
         state = bot_state._default_state()
         bot_state.record_failure(
@@ -5649,17 +5639,14 @@ class PostingTagSelectionTests(unittest.TestCase):
                                                             "thejokebot.commands.post_joke.bot_state.advance_posting_tag_offset"
                                                         ):
                                                             with mock.patch(
-                                                                "thejokebot.commands.post_joke.bot_state.prune_old_jokes"
+                                                                "thejokebot.commands.post_joke.bot_state.update_state",
+                                                                side_effect=lambda mutator, **kwargs: (
+                                                                    mutator(
+                                                                        bot_state._default_state()
+                                                                    )
+                                                                ),
                                                             ):
-                                                                with mock.patch(
-                                                                    "thejokebot.commands.post_joke.bot_state.update_state",
-                                                                    side_effect=lambda mutator, **kwargs: (
-                                                                        mutator(
-                                                                            bot_state._default_state()
-                                                                        )
-                                                                    ),
-                                                                ):
-                                                                    bluesky_post_joke.main()
+                                                                bluesky_post_joke.main()
 
         _, kwargs = mock_client.send_post.call_args
         posted_text = kwargs["text"]
@@ -5903,6 +5890,29 @@ class JokeRetryChainTests(unittest.TestCase):
             "network_error=1, provider_error=0, posted=true.",
         )
 
+    def test_posting_retains_old_receipts_outside_duplicate_window(self):
+        state = bot_state._default_state()
+        cutoff = 100
+        old = {"ts": cutoff - 1, "b64": "old", "post_uri": "at://post/old"}
+        boundary = {"ts": cutoff, "b64": "boundary"}
+        state["posted_jokes"] = [old, boundary]
+
+        bluesky_post_joke._apply_posting_state_updates(
+            state,
+            provider_failures=[],
+            starting_provider="jokeapi",
+            used_provider="jokeapi",
+            posted_successfully=True,
+            b64="new",
+            post_uri="at://post/new",
+            post_cid="cid-new",
+            posting_hashtag_pool=["#joke"],
+        )
+
+        self.assertEqual(state["posted_jokes"][:-1], [old, boundary])
+        self.assertEqual(bot_state.get_post_uri_index(state)["at://post/old"], old)
+        self.assertEqual(bot_state.get_recent_b64s(state, cutoff), {"new"})
+
     def test_apply_posting_state_updates_persists_rejection_counts(self):
         state = bot_state._default_state()
 
@@ -5922,7 +5932,6 @@ class JokeRetryChainTests(unittest.TestCase):
             post_uri=None,
             post_cid=None,
             posting_hashtag_pool=["#joke"],
-            cutoff=0,
         )
 
         failure = state["provider"]["failures"]["jokeapi"]
@@ -5945,7 +5954,6 @@ class JokeRetryChainTests(unittest.TestCase):
             post_uri="at://post/1",
             post_cid="cid-1",
             posting_hashtag_pool=["#DadJoke", "#pun"],
-            cutoff=0,
             hashtags_for_post=["#DadJoke", "#pun", "#dadjoke"],
         )
 

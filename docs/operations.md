@@ -597,7 +597,10 @@ Use domain-scoped locked transactions for runtime state changes. Retain
 confirmed action receipts, retry queues and notification checkpoints. Preserve
 existing workflow entry points, environment settings, action caps and schedules
 unless changing them is part of the task. Encoded joke bodies support duplicate
-checks and keep plain joke text out of the stored history.
+checks and keep plain joke text out of the stored history. Posting receipts
+are retained indefinitely so older posts remain available for report lookup.
+`posting.days_limit` controls only the duplicate check (730 days by default).
+A joke becomes eligible again at the cutoff without deleting its receipt.
 
 For a new instance with no operational checkpoints, run
 `python -m thejokebot.state` from the installed project's checkout. This

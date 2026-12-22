@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.4 - 2026-12-22
+
+- Keep posted jokes indefinitely so older posts remain available for report
+  lookup and future reuse. The 730-day duplicate check is unchanged.
+
 ## 2.6.3 - 2026-12-19
 
 - Allow 15 minutes of scheduling drift in the six-joke limit so routine
