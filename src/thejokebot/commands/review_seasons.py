@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
@@ -121,11 +122,10 @@ def compare(before: dict, after: dict) -> dict:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rules", type=Path, default=RULES)
     parser.add_argument(
         "--compare",
-        type=Path,
-        help="Alternative rules to evaluate on the same inventory",
+        action="store_true",
+        help="Read alternative JSON rules from standard input",
     )
     parser.add_argument(
         "--as-of",
@@ -141,7 +141,7 @@ def main(argv=None):
     cutoff = end - args.minimum_days * 86400
     try:
         inventory = load_inventory(PROJECT_ROOT)
-        baseline, original = audit(inventory, compile_rules(_read(args.rules)), cutoff)
+        baseline, original = audit(inventory, compile_rules(_read(RULES)), cutoff)
         result = {
             "as_of": args.as_of.isoformat(),
             "minimum_days": args.minimum_days,
@@ -149,7 +149,7 @@ def main(argv=None):
         }
         if args.compare:
             proposed, updated = audit(
-                inventory, compile_rules(_read(args.compare)), cutoff
+                inventory, compile_rules(json.load(sys.stdin)), cutoff
             )
             result.update(proposed=proposed, changes=compare(original, updated))
     except OSError, ValueError, KeyError, TypeError, AttributeError:

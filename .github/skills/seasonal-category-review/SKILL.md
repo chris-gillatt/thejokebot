@@ -18,7 +18,7 @@ Review [the rules](../../../resources/jokebot_seasonal.json) and aggregate count
 - For each newly created season, check for artwork already supplied. If missing, ask once, for example “Do you have a Halloween avatar for TJB? You can add it later.” **Continue without waiting.** In an unattended review, include the request in the handover. Missing artwork never fails validation or prevents category creation. Leave the standard avatar alone and omit placeholder paths. Do not repeat the request during routine reconciliation.
 - Prefer specific literal phrases. Combine ambiguous terms only when both are useful together. Check incidental names, substrings, unrelated occasions and multi-event jokes.
 - Use reviewed inclusion or exclusion IDs for exceptional cases. Group variants only after confirming a shared punchline. Derive IDs locally as described in the maintenance notes. Never use row positions, account identifiers or provider names as stable IDs.
-- Prepare a candidate JSON file under `.agent-tmp/` and compare it with the current rules on the same inventory. Use a fresh filename to avoid overwriting another review. For example, run `.venv/bin/python -m thejokebot.commands.review_seasons --compare .agent-tmp/proposed-seasons.json` after preparing that file.
+- Prepare a candidate JSON file under `.agent-tmp/` and compare it with the current rules on the same inventory. Use a fresh filename to avoid overwriting another review. For example, run `.venv/bin/python -m thejokebot.commands.review_seasons --compare < .agent-tmp/proposed-seasons.json` after preparing that file.
 
 ## Verify and hand over
 

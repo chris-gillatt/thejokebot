@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+from io import StringIO
 
 import pytest
 
@@ -84,7 +85,6 @@ def test_latest_use_across_variants_including_unmatched_bodies():
 
 def save(path, data):
     path.write_text(json.dumps(data))
-    return str(path)
 
 
 def test_local_comparison_is_repeatable_and_aggregate_only(
@@ -119,21 +119,25 @@ def test_local_comparison_is_repeatable_and_aggregate_only(
     ]
     rows.insert(0, {"ts": 1797897600, "b64": encode("SANTA SECRET!")})
     save(state / "posting_state.json", {"posted_jokes": rows})
-    old = save(
+    save(
         tmp_path / "old.json",
         {"winter": {"keywords": ["santa"]}, "gone": {"keywords": ["snow"]}},
     )
-    new = save(
+    save(
         tmp_path / "new.json",
         {
             "winter": {"keywords": ["snow"], "include": [review_id("missing")]},
             "new": {"keywords": ["snow"]},
         },
     )
-    args = ["--as-of", "2026-12-22", "--rules", old, "--compare", new]
+    monkeypatch.setattr(review, "RULES", tmp_path / "old.json")
+    args = ["--as-of", "2026-12-22", "--compare"]
+    proposal = (tmp_path / "new.json").read_text()
     before = {p: p.read_bytes() for p in tmp_path.rglob("*.json")}
+    monkeypatch.setattr(review.sys, "stdin", StringIO(proposal))
     review.main(args)
     output = capsys.readouterr().out
+    monkeypatch.setattr(review.sys, "stdin", StringIO(proposal))
     review.main(args)
     assert capsys.readouterr().out == output
     assert before == {p: p.read_bytes() for p in tmp_path.rglob("*.json")}

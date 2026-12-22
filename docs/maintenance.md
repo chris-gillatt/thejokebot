@@ -55,8 +55,8 @@ Run it from the repository root with the editable package installed.
 .venv/bin/python -m thejokebot.commands.review_seasons --as-of 2026-12-22 --minimum-days 90
 ```
 
-Use `--rules PATH` to select a different baseline or `--compare PATH` for a
-proposed rules file. Both rule sets see the same posting history, bundled
+Use `--compare < .agent-tmp/proposed-seasons.json` to supply proposed rules
+via standard input. Both rule sets see the same posting history, bundled
 jokebook and moderation snapshot. The date sets the cooldown reference at
 23:59:59 UTC, defaulting to today. It does not reconstruct historical state.
 The 90-day preview does not change the live 730-day duplicate check.

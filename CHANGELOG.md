@@ -5,6 +5,8 @@
 - Add a local seasonal review skill and Christmas rules so maintainers can
   compare categorisations and count distinct jokes before changing live
   posting. Group reviewed punchlines to avoid overstating seasonal supply.
+  Read proposed rules from standard input so the review command can only
+  open known repository inputs.
 - Preserve the official Santa-hat avatar for reuse at future Christmases.
 - Keep posted jokes indefinitely so older posts remain available for report
   lookup and future reuse. The 730-day duplicate check is unchanged.
