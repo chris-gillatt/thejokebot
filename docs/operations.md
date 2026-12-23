@@ -24,7 +24,7 @@ To regenerate the lock file after a separately reviewed dependency change:
 pip-compile --upgrade --allow-unsafe --extra=dev --generate-hashes --output-file=requirements.lock --strip-extras pyproject.toml
 ```
 
-Run `npm ci --ignore-scripts` once to install the locked Pyright quality tool when needed for code validation. Before a non-documentation push, run `./scripts/preflight-local.sh` as a separate command. It checks Ruff lint and format, Pyright, workflow lint, unit tests, application coverage (at least 90% overall and 95% of changed executable Python), and local CodeQL. If CodeQL is unavailable, `BLUESKY_PREFLIGHT_ALLOW_REDUCED_COVERAGE=true ./scripts/preflight-local.sh` explicitly opts into reduced coverage. `./scripts/test-local.sh` runs only the tests.
+Run `npm ci --ignore-scripts` once to install the locked Pyright quality tool when needed for code validation. Before a non-documentation push, run `./scripts/preflight-local.sh` as a separate command. It checks Ruff lint and format, Pyright, workflow lint, unit tests, application coverage (at least 90% overall and 95% of changed executable Python), and local CodeQL. For changes outside workflow definitions and documentation it also runs [both Sonar checks](#local-sonar-analysis). If CodeQL is unavailable, `BLUESKY_PREFLIGHT_ALLOW_REDUCED_COVERAGE=true ./scripts/preflight-local.sh` explicitly skips only CodeQL. `./scripts/test-local.sh` runs only the tests.
 
 **Docs-only SDLC exception**
 
@@ -622,32 +622,31 @@ metrics JSON and dashboard rendering as one contract. Changes to this contract
 require producer-to-collector tests and local desktop and mobile dashboard
 verification.
 
-The `python_tests` workflow generates `coverage.xml` and submits analysis to SonarQube Cloud. For a local scan, install `sonar-scanner` (on macOS, `brew install sonar-scanner`) and put the Sonar project identity values from `.env.example` and `SONAR_TOKEN` in the ignored `.env`. Keep Sonar automatic analysis disabled; CI analysis is authoritative. From the repository root, generate fresh application coverage:
+### Local Sonar analysis
 
-```bash
-PYTHONPATH=. .venv/bin/python -m pytest tests/ -q --cov=. --cov-report=xml:coverage.xml --cov-fail-under=90
-```
+Install `sonar-scanner` on each development machine (on macOS, run
+`brew install sonar-scanner`). Copy the four public Sonar settings from
+[.env.example](../.env.example) into the ignored `.env` and set `SONAR_TOKEN`
+there or in the environment. Replace any old placeholder project key.
+Exported values take precedence. Never print the token or pass it on the
+command line.
 
-Check that `coverage.xml` has a non-empty `<source>` path; otherwise Sonar can report 0% Python coverage. Load the environment and run the scanner with the project identity settings:
+Run `./scripts/preflight-local.sh` before rebasing and pushing. It generates
+fresh application coverage, checks that the coverage source resolves to this
+checkout, then runs SonarScanner and checks unresolved issues on the same
+branch. Missing prerequisites, scanner errors, a failed quality gate, an
+unavailable issue count or any unresolved issue stop preflight.
 
-```bash
-set -a
-source .env
-set +a
-sonar-scanner \
-	-Dsonar.organization="$SONAR_ORGANIZATION" \
-	-Dsonar.projectKey="$SONAR_PROJECT_KEY" \
-	-Dsonar.projectName="$SONAR_PROJECT_NAME" \
-	-Dsonar.host.url="$SONAR_HOST_URL" \
-	-Dsonar.qualitygate.wait=true \
-	-Dsonar.qualitygate.timeout=300
-```
+The local Sonar step considers outgoing commits, staged and unstaged changes
+and untracked files that Git has not ignored. Workflow YAML under
+`.github/workflows/` and accompanying Markdown alone skip local Sonar.
+Changes to scripts called by workflows still trigger it. If the branch has
+no upstream, preflight runs the scan because it cannot rule out outgoing
+code. The documentation-only exception above still applies.
 
-If the scanner exits successfully, check unresolved issues for the default-branch analysis before clearing the token:
-
-```bash
-.venv/bin/python scripts/check_sonar_issues.py
-unset SONAR_TOKEN
-```
-
-Both the quality gate and zero unresolved issues must pass. A scanner exit code of 3 usually means the report uploaded but the gate failed. Never pass the token as a command-line property or print it. `sonar-project.properties` defines the first-party analysis scope and coverage report path; the dashboard is analysed but excluded from Python coverage. See the [Sonar quality workflow](../.github/skills/sonar-quality/SKILL.md) for diagnosis and remediation.
+The `python_tests` workflow independently checks the pushed revision.
+Keep automatic Sonar analysis disabled. The
+[scanner configuration](../sonar-project.properties) controls first-party
+scope and excludes dashboard code from Python coverage. See the
+[Sonar quality workflow](../.github/skills/sonar-quality/SKILL.md) for
+diagnosis and remediation.

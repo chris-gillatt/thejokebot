@@ -30,7 +30,7 @@
 ## Validation and delivery
 
 - For documentation-only changes, review text and links, confirm only documentation changed and run `git diff --check`. Skip dependency audits, executable validation, tool installation and manually dispatched full CI.
-- For other changes, run `./scripts/preflight-local.sh` as a separate step before rebasing and pushing. Preserve the 90% overall first-party Python coverage floor and 95% changed executable line coverage. Follow the [Sonar quality skill](.github/skills/sonar-quality/SKILL.md) when working on Sonar. Its quality gate and zero-unresolved-issues check both apply.
+- For other changes, run `./scripts/preflight-local.sh` as a separate step before rebasing and pushing. Preserve the 90% overall first-party Python coverage floor and 95% changed executable line coverage. Follow the [Sonar quality skill](.github/skills/sonar-quality/SKILL.md) when working on Sonar. Preflight runs Sonar for changes outside workflow definitions and documentation. Both the quality gate and zero-unresolved-issues check must pass before pushing.
 - Before pushing, sync with the latest remote branch using `git pull --rebase`. After pushing, verify the remote SHA and monitor required checks for non-documentation changes. Use the normal direct-to-`main` workflow unless a PR is requested. Keep validation separate from Git pre-push hooks.
 - Use the [operations guide](docs/operations.md#local-setup-and-validation) for dashboard, telemetry and workflow verification. Report what was verified and any limits. Keep routine successful validation summaries out of GitHub issues and comments unless requested.
 

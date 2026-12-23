@@ -105,6 +105,9 @@ else
   fi
 fi
 
+echo "==> SonarQube Cloud preflight"
+"${PYTHON[@]}" scripts/preflight_sonar.py
+
 if [[ "$ALLOW_REDUCED_COVERAGE" == "true" ]] && ! command -v codeql >/dev/null 2>&1; then
   echo "Reduced-coverage mode was used. Re-enable full coverage by installing CodeQL and unsetting BLUESKY_PREFLIGHT_ALLOW_REDUCED_COVERAGE."
 else

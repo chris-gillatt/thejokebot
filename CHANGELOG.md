@@ -2,6 +2,9 @@
 
 ## 2.6.5 - 2026-12-23
 
+- Run SonarQube Cloud during local preflight for changes outside workflow
+  definitions and documentation. Require a passing quality gate and zero
+  unresolved issues so developers catch findings before pushing.
 - Verify saved follow receipts against Bluesky when the following list
   omits an account. This avoids repeating confirmed follows and lets joke
   replies and likes continue while unresolved checks still fail the run.

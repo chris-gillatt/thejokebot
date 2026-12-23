@@ -24,7 +24,11 @@ Use this workflow for SonarQube Cloud analysis and remediation in The Joke Bot.
 1. Confirm `sonar-scanner` is installed. On macOS, use `brew install sonar-scanner` if needed.
 2. Ensure the ignored `.env` contains the Sonar project identity values from
    `.env.example` and `SONAR_TOKEN` without revealing its value.
-3. Generate a fresh Cobertura report from the repository root:
+3. For normal code changes, run `./scripts/preflight-local.sh`. It generates
+   fresh coverage, waits for the gate and checks unresolved issues on the
+   current branch. Workflow-only changes skip the local Sonar step. For a
+   standalone diagnostic scan, generate a fresh Cobertura report from the
+   repository root:
 
    ```shell
    PYTHONPATH=. .venv/bin/python -m pytest tests/ -q \
@@ -74,7 +78,7 @@ Use this workflow for SonarQube Cloud analysis and remediation in The Joke Bot.
 5. Use cryptographically secure selection for genuinely unpredictable choices.
 6. For intentional deterministic pseudorandom ordering, preserve reproducibility. Use a narrow `NOSONAR` comment only when the operation is not security-sensitive, place it on the exact flagged expression, and include a concise justification.
 7. Run the focused test immediately after each behaviour change.
-8. Before finishing, run `./scripts/preflight-local.sh`, then regenerate coverage and rerun Sonar.
+8. Before finishing, run `./scripts/preflight-local.sh` and verify both Sonar checks passed. For workflow-only Sonar remediation, also run the standalone scan above.
 
 ## CI Contract
 
