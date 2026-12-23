@@ -48,22 +48,21 @@ explicit decisions with their date and rationale. Register maintenance does not
 authorise fixes, account changes or automatic issue creation. Any security or
 operational change outside an entry's scope needs its own assessment.
 
-## Latest review — 19 December 2026, 10:54 SGT
+## Latest review — 23 December 2026, 13:18 UTC
 
-The incident review covered failed runs created since midnight SGT and
-reconciled the affected posting attempt with the public Bluesky feed,
-`main` at `015a8a52` and the 08:41 SGT dashboard snapshot. The Actions API
-returned one failed run in that morning window.
+The seven-day inventory returned 346 runs. All 20 sampled first attempts
+had readable logs. Coverage included posting, follows and likes, reports,
+dashboard, API usage, repost review, follow fellows, provider health, PR
+auto-merge, Ruff, runtime configuration, CodeQL, Python tests, Copilot cloud
+agent and Dependabot submodules. Dependabot Actions, npm and pip were omitted.
+The excerpt cap omitted 228 matches in tests and 73 in follow fellows.
+Earlier attempts, older runs rerun in the window and workflows absent from
+the inventory were outside coverage.
 
-The accompanying seven-day log sample had readable logs for 20 of 273
-discovered runs, all attempt 1. It included posting, follows and likes,
-reports, dashboard, API usage, repost review, provider health, PR auto-merge,
-follow fellows, CodeQL, Ruff, runtime configuration validation, Python tests
-and Dependabot's submodule update. Dependabot's Actions, npm and pip update
-runs were outside the selected sample. The excerpt cap omitted 78 matching
-lines from the sample. Earlier rerun attempts, older runs
-rerun within the window and workflows absent from the inventory were outside
-coverage. The assessment focused on LR-009. Prior entries were not reassessed.
+All sampled runs succeeded. Separate incident checks covered seven failed
+runs via metadata, targeted job logs, Sonar history, saved state and read-only
+Bluesky checks. LR-002 and LR-009 were reassessed. LR-010 to LR-013 record
+the new observations. Other entries were not reassessed.
 
 ## LR-001 — Duplicate joke candidates
 
@@ -98,6 +97,9 @@ no deployment defect or vulnerability was established from this warning.
 
 Evidence: [deployment job 132727352638](https://github.com/chris-gillatt/thejokebot/actions/runs/43686211254/job/132727352638)
 in run 43686211254/1 at `7b22e6c4d4a5988b930fded05c58fb6b9deef0b1`.
+On 23 December 2026 the same warning recurred in two successful deployments
+at the same pin, [06:40 UTC](https://github.com/chris-gillatt/thejokebot/actions/runs/51267918720/job/158366026691#step:2)
+and [12:37 UTC](https://github.com/chris-gillatt/thejokebot/actions/runs/51333742491/job/158587895000#step:2).
 Track [actions/deploy-pages#434](https://github.com/actions/deploy-pages/issues/434).
 Keep the warning; do not substitute an unreleased Action or disable warnings.
 
@@ -207,7 +209,11 @@ budget exhaustion must still be reported as incomplete, not silenced.
 ## LR-009 — Posting receipt lost after Git transport failure
 
 **Status:** Receipt restored and recovery tested locally on 19 December 2026.
-Awaiting production observation.
+Production reservation and receipt verified on 23 December 2026.
+The [08:05 UTC run on 19 December](https://github.com/chris-gillatt/thejokebot/actions/runs/50463239091)
+saved reservation `72047d27` and receipt `84e5252d`. The dashboard at
+`90464a43` retained the restored 18 December slot. The only outstanding
+miss was LR-013. Live recovery after another interruption remains untested.
 **Owner:** `chris-gillatt`.
 
 At 20:05 UTC on 18 December, the runner failed to connect to GitHub twice
@@ -240,9 +246,67 @@ work in [#136](https://github.com/chris-gillatt/thejokebot/issues/136),
 [#138](https://github.com/chris-gillatt/thejokebot/issues/138) still requires
 live reconciliation if social or moderation receipts fail to reach main.
 
-**Review trigger:** Check the next scheduled publication and dashboard
-refresh for the reservation, final receipt and restored delivery slot.
-Reassess on any failed persistence step or unresolved posting reservation.
+**Review trigger:** Reassess on any failed persistence step or unresolved
+posting reservation.
+
+## LR-010 — Follow-back verification stopped social processing
+
+**Status:** Actionable reliability issue. **Owner:** `chris-gillatt`.
+
+On 22 December at 20:26 UTC, [social run 51160870495/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51160870495/job/158005494971#step:8)
+at `b2d87fc0` reported “Follow-back did not converge” after three passes.
+Two candidates remained, with no new candidates on passes two and three.
+The exception escaped before interaction follows, joke replies and likes.
+Commit `a55b5144` saved both receipts and cleared the pending intents.
+On 23 December both public repository records matched the saved subject
+hashes and timestamps. Both relationships were mutual. Delayed visibility
+is plausible but unproven. The [next run](https://github.com/chris-gillatt/thejokebot/actions/runs/51185416355)
+verified convergence at 22:24 UTC. No replay is needed.
+
+**Review trigger:** At the next follow-back change, test stale lists after
+confirmed writes. Verify the affected relationships directly before failing,
+retain alerts for unresolved discrepancies and allow independent work to
+continue safely. Recheck immediately on recurrence.
+
+## LR-011 — Quality gate failed on seasonal review input
+
+**Status:** Fixed. **Owner:** seasonal review maintainer.
+
+On 22 December at 15:08 UTC [Python tests 51090865661/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51090865661/job/157760216363#step:13)
+at `5bf9a83d` passed 1,384 tests. Sonar failed the new-code security rating
+and reported `pythonsecurity:S8707` in `review_seasons._read`. Commit
+`6b23f081` changed proposed rules to standard input. The [next analysis](https://github.com/chris-gillatt/thejokebot/actions/runs/51092319430/job/157765302460#step:13)
+passed both checks. Sonar marks the finding fixed.
+
+**Review trigger:** Reassess if configurable input paths return or the rule recurs.
+
+## LR-012 — Four failed checks without jobs
+
+**Status:** Cause unresolved, no merged change. **Owner:** `chris-gillatt`.
+
+On 22 December at 12:37 UTC, one second after [PR #204](https://github.com/chris-gillatt/thejokebot/pull/204)
+closed unmerged, four check suites at the empty planning commit `d5fe9f3c`
+updated to failure. [Python tests](https://github.com/chris-gillatt/thejokebot/actions/runs/51041686544),
+[Ruff](https://github.com/chris-gillatt/thejokebot/actions/runs/51041686629),
+[configuration](https://github.com/chris-gillatt/thejokebot/actions/runs/51041686622)
+and [CodeQL](https://github.com/chris-gillatt/thejokebot/actions/runs/51041686644)
+each returned zero jobs on attempt 1. The timing suggests PR closure.
+No runner diagnostic established the cause.
+
+**Review trigger:** Inspect approval and scheduling status if a live PR or
+main shows the same pattern.
+
+## LR-013 — Daily limit skipped a scheduled joke
+
+**Status:** Timing allowance adjusted. **Owner:** posting maintainer.
+
+At 04:06 UTC on 19 December [posting run 50441270817/1](https://github.com/chris-gillatt/thejokebot/actions/runs/50441270817/job/155637864119#step:7)
+at `74c195f3` reported “daily limit” and skipped step 8 while succeeding.
+Commit `a1eb6bd8` added 15 minutes of tolerance for schedule drift.
+The 23 December 12:36 UTC dashboard showed 41 of 42 slots delivered over
+seven days with only this historical miss.
+
+**Review trigger:** Check the rolling limit and spacing on another missed slot.
 
 ## Related records
 
