@@ -5,6 +5,7 @@ import os
 import random
 import secrets
 import time
+from functools import partial
 
 import requests
 import atproto_client.exceptions
@@ -567,8 +568,8 @@ def main():
         )
         activity.observe_providers(provider_candidates)
         bot_state.update_state(
-            lambda latest_state: _apply_posting_state_updates(
-                latest_state,
+            partial(
+                _apply_posting_state_updates,
                 provider_failures=provider_failures,
                 starting_provider=starting_provider,
                 used_provider=used_provider,

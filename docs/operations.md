@@ -24,7 +24,7 @@ To regenerate the lock file after a separately reviewed dependency change:
 pip-compile --upgrade --allow-unsafe --extra=dev --generate-hashes --output-file=requirements.lock --strip-extras pyproject.toml
 ```
 
-Run `npm ci --ignore-scripts` once to install the locked Pyright quality tool when needed for code validation. Before a non-documentation push, run `./scripts/preflight-local.sh` as a separate command. It checks Ruff lint and format, Pyright, workflow lint, unit tests, application coverage (at least 90% overall and 95% of changed executable Python), and local CodeQL. For changes outside workflow definitions and documentation it also runs [both Sonar checks](#local-sonar-analysis). If CodeQL is unavailable, `BLUESKY_PREFLIGHT_ALLOW_REDUCED_COVERAGE=true ./scripts/preflight-local.sh` explicitly skips only CodeQL. `./scripts/test-local.sh` runs only the tests.
+Run `npm ci --ignore-scripts` once to install the locked Pyright quality tool when needed for code validation. Before a non-documentation push, run `./scripts/preflight-local.sh` as a separate command. It checks Ruff lint and format, Pyright, workflow lint, unit tests, application coverage (at least 90% overall and 95% of changed executable Python), and local CodeQL. For changes outside workflow definitions and documentation it also runs [both Sonar checks](#local-sonar-analysis). Install CodeQL on each machine (`brew install codeql` on macOS). A missing scanner, invalid report or any finding, including a note, stops preflight. See the [CodeQL observations](maintenance.md#codeql-observations). `./scripts/test-local.sh` runs only the tests.
 
 **Docs-only SDLC exception**
 

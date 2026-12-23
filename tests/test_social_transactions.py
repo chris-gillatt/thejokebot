@@ -1154,3 +1154,31 @@ def test_unverifiable_follow_keeps_social_work_and_failure_signal(
     output = capsys.readouterr().out
     assert "Social summary:" in output and "failed=1" in output
     assert did not in output
+
+
+@pytest.mark.parametrize(
+    "created", [None, "invalid", "2026-01-01T00:00:00", "2026-01-03T00:00:00Z"]
+)
+def test_unreliable_follow_time_keeps_observation_and_allows_next_event(created):
+    observed = datetime(2026, 1, 2, tzinfo=timezone.utc).timestamp()
+    page = {"seen_hashes": set(), "incoming": []}
+    for key, raw in (("first", created), ("second", "2026-01-01T23:00:00Z")):
+        notification = {
+            "reason": "follow",
+            "author": {"did": f"did:plc:{key}"},
+            "record": {"created_at": raw},
+        }
+        starter_pack_attribution._record_observation(
+            notification, observed, key, observed - 1, set(), page
+        )
+    first, second = page["incoming"]
+    assert first["created"] is None
+    assert first["date"] == "2026-01-02"
+    assert (
+        starter_pack_attribution._follow_order(
+            first, {}, (observed, {first["did"]}), {}
+        )
+        == "unknown"
+    )
+    assert second["created"] == observed - 3600
+    assert second["date"] == "2026-01-01"

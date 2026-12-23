@@ -86,6 +86,22 @@ def _update_page_boundary(
         page_state["boundary_hashes"].add(notification_hash)
 
 
+def _follow_created_at(notification, observed: datetime) -> float | None:
+    """Keep the observation but leave follow order unknown without a reliable time."""
+    raw = get_nested_value(notification, "record", "createdAt") or get_nested_value(
+        notification, "record", "created_at"
+    )
+    if not isinstance(raw, str):
+        return None
+    try:
+        timestamp = datetime.fromisoformat(raw.replace("Z", _UTC_OFFSET))
+    except ValueError:
+        return None
+    if timestamp.tzinfo is None or timestamp > observed:
+        return None
+    return timestamp.timestamp()
+
+
 def _record_observation(
     notification,
     notification_epoch,
@@ -105,17 +121,7 @@ def _record_observation(
     ):
         return
     observed = datetime.fromtimestamp(notification_epoch, timezone.utc)
-    raw_created = get_nested_value(
-        notification, "record", "createdAt"
-    ) or get_nested_value(notification, "record", "created_at")
-    created = None
-    if isinstance(raw_created, str):
-        try:
-            timestamp = datetime.fromisoformat(raw_created.replace("Z", _UTC_OFFSET))
-            if timestamp.tzinfo is not None and timestamp <= observed:
-                created = timestamp.timestamp()
-        except ValueError:
-            pass
+    created = _follow_created_at(notification, observed)
     page_state["incoming"].append(
         {
             "did": get_nested_value(notification, "author", "did"),

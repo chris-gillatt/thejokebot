@@ -3,6 +3,7 @@
 - Use British English in prose, comments, commit messages and documentation. Follow programming syntax, API fields and third-party interfaces where required.
 - Keep changes focused and preserve existing behaviour unless the task calls for a change. Track agreed deferred work in [GitHub Issues](https://github.com/chris-gillatt/thejokebot/issues).
 - For GitHub issues, pull requests and repository metadata, use the GitHub API or `gh` CLI. Do not use a browser for these tasks. If API access fails, retry or report the access problem.
+- When Bluesky omits data, preserve uncertainty. Skip unavailable items where independent work can continue safely. Keep incomplete reads and failed verification visible, and reconcile uncertain writes before retrying.
 - Treat committed runtime checkpoints as operational data. Repair them forward on top of current `main`, reconciling uncertain actions with Bluesky before retrying. Never restore an earlier checkpoint or rewrite history to recover runtime state.
 - Protect credentials and account data. Follow the publication and storage boundaries in the [operations guide](docs/operations.md) and use the [log-review skill](.github/skills/runner-log-review/SKILL.md) when reviewing runner logs.
 - Treat upstream material under `references/` as read-only and exclude it from first-party validation and analysis. The [operations guide](docs/operations.md#local-setup-and-validation) covers routine upstream pin refreshes.
@@ -30,7 +31,7 @@
 ## Validation and delivery
 
 - For documentation-only changes, review text and links, confirm only documentation changed and run `git diff --check`. Skip dependency audits, executable validation, tool installation and manually dispatched full CI.
-- For other changes, run `./scripts/preflight-local.sh` as a separate step before rebasing and pushing. Preserve the 90% overall first-party Python coverage floor and 95% changed executable line coverage. Follow the [Sonar quality skill](.github/skills/sonar-quality/SKILL.md) when working on Sonar. Preflight runs Sonar for changes outside workflow definitions and documentation. Both the quality gate and zero-unresolved-issues check must pass before pushing.
+- For other changes, run `./scripts/preflight-local.sh` as a separate step before rebasing and pushing. Preserve the 90% overall first-party Python coverage floor and 95% changed executable line coverage. Require a successful local CodeQL scan with zero findings. Follow the [Sonar quality skill](.github/skills/sonar-quality/SKILL.md) when working on Sonar. Preflight runs Sonar for changes outside workflow definitions and documentation. Both the quality gate and zero-unresolved-issues check must pass before pushing.
 - Before pushing, sync with the latest remote branch using `git pull --rebase`. After pushing, verify the remote SHA and monitor required checks for non-documentation changes. Use the normal direct-to-`main` workflow unless a PR is requested. Keep validation separate from Git pre-push hooks.
 - Use the [operations guide](docs/operations.md#local-setup-and-validation) for dashboard, telemetry and workflow verification. Report what was verified and any limits. Keep routine successful validation summaries out of GitHub issues and comments unless requested.
 

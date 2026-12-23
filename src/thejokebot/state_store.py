@@ -53,6 +53,16 @@ def _normalise_domains(
 
 
 @contextmanager
+def _file_lock(path: str, mode: int, fcntl_module: Any) -> Generator[None, None, None]:
+    with open(path, "w", encoding="utf-8") as handle:
+        fcntl_module.flock(handle.fileno(), mode)
+        try:
+            yield
+        finally:
+            fcntl_module.flock(handle.fileno(), fcntl_module.LOCK_UN)
+
+
+@contextmanager
 def _state_locks(
     domains: tuple[str, ...],
     exclusive: bool,
@@ -68,9 +78,7 @@ def _state_locks(
         for domain in sorted(domains):
             lock_path = lock_files[domain]
             Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
-            lock_file = stack.enter_context(open(lock_path, "w", encoding="utf-8"))
-            fcntl_module.flock(lock_file.fileno(), lock_mode)
-            stack.callback(fcntl_module.flock, lock_file.fileno(), fcntl_module.LOCK_UN)
+            stack.enter_context(_file_lock(lock_path, lock_mode, fcntl_module))
         yield
 
 

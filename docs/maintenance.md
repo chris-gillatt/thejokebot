@@ -30,18 +30,20 @@ decisions with their own review triggers.
 
 ## CodeQL observations
 
-The initial [CodeQL triage](https://github.com/chris-gillatt/thejokebot/commit/88a5bc86)
-records the original investigation and regressions.
+Local preflight requires a successful Python security and quality scan with
+zero findings at every severity. The [report check](../scripts/check_codeql_results.py)
+rejects missing, malformed and failed analyses. Investigate new results in
+`.agent-tmp/codeql-local/results.sarif` before pushing.
 
-| Finding | Disposition |
+The [original triage](https://github.com/chris-gillatt/thejokebot/commit/88a5bc86)
+documented two scanner limitations. The 23 December 2026 maintenance change
+addresses those and the later timestamp observation without suppressing queries.
+
+| Previous finding | Resolution |
 |---|---|
-| `py/file-not-closed` in [state locks](../src/thejokebot/state_store.py) | Accepted scanner finding. `ExitStack` owns the handles, and regression tests exercise cleanup after successful and failed acquisitions, consumer failures and unlock failures. |
-| `py/exit-from-finally` in the [posting checkpoint](../src/thejokebot/commands/post_joke.py) | Accepted scanner finding. The return belongs to a lambda. A regression test covers propagation of the original exception and preservation of the checkpoint and failure telemetry. |
-| `py/empty-except` in [starter-pack attribution](../src/thejokebot/commands/starter_pack_attribution.py) | Observed in the 6 December 2026 local scan. Reassess during the next CodeQL review. |
-
-The agent handling the relevant change owns re-triage when the code or the
-underlying evidence changes. The accepted findings are scoped to the behaviour
-above. Queries and findings remain enabled.
+| `py/file-not-closed` in [state locks](../src/thejokebot/state_store.py) | Each lock owns its file in a `with` block. The stack unwinds locks in reverse order, including on acquisition, consumer or unlock failure. |
+| `py/exit-from-finally` in the [posting checkpoint](../src/thejokebot/commands/post_joke.py) | Bind the update arguments with `partial`. The checkpoint still runs before the original posting exception propagates. |
+| `py/empty-except` in [starter-pack attribution](../src/thejokebot/commands/starter_pack_attribution.py) | An unreliable creation time leaves follow order unknown. The observation still counts on its indexed date. |
 
 ## Seasonal category review
 

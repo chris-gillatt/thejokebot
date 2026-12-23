@@ -2,6 +2,10 @@
 
 ## 2.6.5 - 2026-12-23
 
+- Require a successful local CodeQL scan with zero findings before pushing.
+  Remove the missing-scanner bypass. Make lock cleanup and posting checkpoint
+  control flow explicit, and retain incoming follows with unknown order when
+  Bluesky supplies an unreliable creation time.
 - Run SonarQube Cloud during local preflight for changes outside workflow
   definitions and documentation. Require a passing quality gate and zero
   unresolved issues so developers catch findings before pushing.
