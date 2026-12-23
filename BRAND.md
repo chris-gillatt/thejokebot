@@ -17,6 +17,7 @@ The following artwork is covered by the [artwork licence](images/LICENSE.md).
 - [Logo (WebP)](images/jokebot_logo.webp)
 - [Logo with transparent background](images/jokebot_logo_transparent_bg.png)
 - [Christmas logo with Santa hat](images/jokebot_logo_transparent_bg_xmas.png)
+- [Halloween logo with witch’s hat and pumpkin](images/jokebot_logo_transparent_bg_halloween.png)
 
 The official Bluesky account is
 [@thejokebot.bsky.social](https://bsky.app/profile/thejokebot.bsky.social).

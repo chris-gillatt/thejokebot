@@ -2,6 +2,7 @@
 
 ## 2.6.5 - 2026-12-23
 
+- Preserve the original Halloween avatar for future seasonal branding.
 - Require a successful local CodeQL scan with zero findings before pushing.
   Remove the missing-scanner bypass. Make lock cleanup and posting checkpoint
   control flow explicit, and retain incoming follows with unknown order when
