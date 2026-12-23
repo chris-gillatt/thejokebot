@@ -40,6 +40,31 @@ def _social_summary_line(summary: dict, dry_run: bool) -> str:
     return f"Social summary: {counts}, dry_run={'true' if dry_run else 'false'}."
 
 
+def _run_follow_back(client, dry_run, action_delay_seconds, social_summary, state):
+    try:
+        return follow_back_processing.follow_back(
+            client,
+            dry_run,
+            action_delay_seconds,
+            social_summary,
+            state,
+        )
+    except follow_back_processing.FollowBackVerificationError as exc:
+        # The follow-back phase has already counted the failure.
+        print(f"{Fore.RED}Follow-back failed: {exc}{Style.RESET_ALL}")
+        return exc.excluded
+    except (
+        IncompletePaginationError,
+        ValueError,
+        requests.RequestException,
+        TimeoutError,
+        atproto_client.exceptions.NetworkError,
+    ) as exc:
+        social_summary["failed"] += 1
+        print(f"{Fore.RED}Follow-back failed: {exc}{Style.RESET_ALL}")
+        return None
+
+
 def main() -> None:
     controls = get_runtime_controls()
     dry_run = controls["dry_run"]
@@ -95,25 +120,9 @@ def main() -> None:
         "failed": 0,
     }
 
-    following_dids = None
-    try:
-        following_dids = follow_back_processing.follow_back(
-            client,
-            dry_run,
-            action_delay_seconds,
-            social_summary,
-            state,
-        )
-    except (
-        IncompletePaginationError,
-        ValueError,
-        requests.RequestException,
-        TimeoutError,
-        atproto_client.exceptions.NetworkError,
-    ) as exc:
-        social_summary["failed"] += 1
-        print(f"{Fore.RED}Follow-back failed: {exc}{Style.RESET_ALL}")
-
+    following_dids = _run_follow_back(
+        client, dry_run, action_delay_seconds, social_summary, state
+    )
     try:
         followed = follow_interactor_processing.follow_interactors(
             client,

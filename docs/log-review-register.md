@@ -251,7 +251,8 @@ posting reservation.
 
 ## LR-010 — Follow-back verification stopped social processing
 
-**Status:** Actionable reliability issue. **Owner:** `chris-gillatt`.
+**Status:** Reproduced and repaired locally, awaiting scheduled observation.
+**Owner:** `chris-gillatt`.
 
 On 22 December at 20:26 UTC, [social run 51160870495/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51160870495/job/158005494971#step:8)
 at `b2d87fc0` reported “Follow-back did not converge” after three passes.
@@ -263,10 +264,15 @@ hashes and timestamps. Both relationships were mutual. Delayed visibility
 is plausible but unproven. The [next run](https://github.com/chris-gillatt/thejokebot/actions/runs/51185416355)
 verified convergence at 22:24 UTC. No replay is needed.
 
-**Review trigger:** At the next follow-back change, test stale lists after
-confirmed writes. Verify the affected relationships directly before failing,
-retain alerts for unresolved discrepancies and allow independent work to
-continue safely. Recheck immediately on recurrence.
+On 23 December the regression test reproduced the two missing follows.
+The new verifier checked both original records successfully in a read-only
+live check. It requires the saved timestamp, subject, record URI and a
+non-empty CID. A missing record still permits a legitimate re-follow.
+Unverified accounts stay out of subsequent follow batches while replies and
+likes can proceed before the workflow reports failure.
+
+**Review trigger:** Check the next scheduled run for a complete social summary.
+Reassess on renewed non-convergence or record verification failure.
 
 ## LR-011 — Quality gate failed on seasonal review input
 

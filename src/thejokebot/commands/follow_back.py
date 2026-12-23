@@ -4,6 +4,7 @@ import time
 
 import atproto_client.exceptions
 import requests
+from atproto_core.exceptions import AtProtocolError
 from colorama import Fore, Style
 
 from thejokebot import state as bot_state
@@ -15,12 +16,69 @@ from thejokebot.follow_records import (
     follow_account,
     reconcile_pending_follows,
     reserve_batch,
+    verify_follow_receipt,
 )
 from thejokebot.runtime import mask_sensitive
 
 PAGE_LIMIT = 100
 MAX_RECONCILIATION_PASSES = 3
 SETTLE_SECONDS = 5
+
+
+class FollowBackVerificationError(RuntimeError):
+    """Keep unresolved accounts out of later follow batches in this run."""
+
+    def __init__(self, message: str, excluded: set[str]):
+        super().__init__(message)
+        self.excluded = excluded
+
+
+def _read_graph(client) -> tuple[set[str], set[str]]:
+    def fetch(method):
+        profiles = fetch_paginated_data(
+            method,
+            actor=client.me.did,
+            limit=PAGE_LIMIT,
+            max_pages=MAX_PAGES,
+            max_runtime_seconds=MAX_RUNTIME_SECONDS,
+            require_complete=True,
+        )
+        return {profile.did for profile in profiles}
+
+    return fetch(client.get_followers), fetch(client.get_follows)
+
+
+def _record_initial_graph(state, summary, follower_dids, following_dids):
+    if "follow_graph" in summary:
+        summary["follow_graph"] = (time.time(), follower_dids - following_dids)
+    state_transactions.apply(
+        state,
+        lambda latest, current_followers=follower_dids: (
+            bot_state.reconcile_acquisition_cohorts(latest, current_followers)
+        ),
+    )
+
+
+def _verify_missing_follows(client, state, missing, following, summary):
+    try:
+        confirmed = {
+            did for did in sorted(missing) if verify_follow_receipt(client, state, did)
+        }
+    except (
+        ValueError,
+        requests.RequestException,
+        TimeoutError,
+        AtProtocolError,
+    ) as exc:
+        summary["failed"] += 1
+        raise FollowBackVerificationError(
+            "Could not verify follow receipts against Bluesky.", following | missing
+        ) from exc
+    if confirmed:
+        print(
+            f"Verified {len(confirmed)} follow record(s) missing from the following list."
+        )
+        following.update(confirmed)
 
 
 def _follow_candidates(
@@ -71,7 +129,6 @@ def follow_back(
     """Follow actionable followers and return the last complete following snapshot."""
     if summary is None:
         summary = {}
-    user_did = client.me.did
     if state is None:
         state = bot_state.load_state(required="social")
     if not dry_run:
@@ -84,40 +141,23 @@ def follow_back(
     attempted_dids: set[str] = set()
     observed_candidate_dids: set[str] = set()
     remaining_dids: set[str] = set()
-    cohorts_reconciled = False
+    following_dids: set[str] = set()
     summary["follow_back_candidates"] = 0
     summary["follow_back_added"] = 0
     summary["failed"] = 0
 
     for pass_number in range(1, MAX_RECONCILIATION_PASSES + 2):
-        followers = fetch_paginated_data(
-            client.get_followers,
-            actor=user_did,
-            limit=PAGE_LIMIT,
-            max_pages=MAX_PAGES,
-            max_runtime_seconds=MAX_RUNTIME_SECONDS,
-            require_complete=True,
-        )
-        following = fetch_paginated_data(
-            client.get_follows,
-            actor=user_did,
-            limit=PAGE_LIMIT,
-            max_pages=MAX_PAGES,
-            max_runtime_seconds=MAX_RUNTIME_SECONDS,
-            require_complete=True,
-        )
-        follower_dids = {follower.did for follower in followers}
-        following_dids = {followed.did for followed in following}
-        if pass_number == 1 and not dry_run and "follow_graph" in summary:
-            summary["follow_graph"] = (time.time(), follower_dids - following_dids)
-        if not dry_run and not cohorts_reconciled:
-            state_transactions.apply(
+        follower_dids, following_dids = _read_graph(client)
+        if not dry_run:
+            _verify_missing_follows(
+                client,
                 state,
-                lambda latest, current_followers=follower_dids: (
-                    bot_state.reconcile_acquisition_cohorts(latest, current_followers)
-                ),
+                follower_dids - following_dids - manual_blocks,
+                following_dids,
+                summary,
             )
-            cohorts_reconciled = True
+        if pass_number == 1 and not dry_run:
+            _record_initial_graph(state, summary, follower_dids, following_dids)
         remaining_dids = follower_dids - following_dids - manual_blocks
         observed_candidate_dids |= remaining_dids
         summary["follow_back_candidates"] = len(observed_candidate_dids)
@@ -157,8 +197,9 @@ def follow_back(
         time.sleep(SETTLE_SECONDS)
 
     summary["failed"] += len(remaining_dids)
-    raise RuntimeError(
+    raise FollowBackVerificationError(
         "Follow-back did not converge after "
         f"{MAX_RECONCILIATION_PASSES} reconciliation passes; "
-        f"{len(remaining_dids)} actionable follower(s) remain."
+        f"{len(remaining_dids)} actionable follower(s) remain.",
+        following_dids | remaining_dids,
     )

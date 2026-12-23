@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.5 - 2026-12-23
+
+- Verify saved follow receipts against Bluesky when the following list
+  omits an account. This avoids repeating confirmed follows and lets joke
+  replies and likes continue while unresolved checks still fail the run.
+
 ## 2.6.4 - 2026-12-22
 
 - Add a local seasonal review skill and Christmas rules so maintainers can

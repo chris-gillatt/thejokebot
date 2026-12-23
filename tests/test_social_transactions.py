@@ -1036,3 +1036,121 @@ def test_social_login_failure_is_a_workflow_error(monkeypatch):
     with pytest.raises(TimeoutError, match="offline"):
         follows_and_likes.main()
     checkpoint.assert_not_called()
+
+
+def test_stale_follow_lists_use_verified_records_across_runs(social_file, monkeypatch):
+    client = mock.Mock()
+    client.me.did = "did:plc:bot"
+    followers = [SimpleNamespace(did=f"did:plc:{name}") for name in ("one", "two")]
+    records = {}
+
+    def read(params):
+        if params["rkey"] not in records:
+            raise _api_error(400, "RecordNotFound")
+        return records[params["rkey"]]
+
+    def create(*, repo, rkey, record):
+        records[rkey] = SimpleNamespace(
+            uri=f"at://{repo}/app.bsky.graph.follow/{rkey}",
+            cid="follow-cid",
+            value=record.model_dump(by_alias=True, exclude_none=True),
+        )
+        return records[rkey]
+
+    client.com.atproto.repo.get_record.side_effect = read
+    client.app.bsky.graph.follow.create.side_effect = create
+    fetch = mock.Mock(
+        side_effect=lambda method, **kw: (
+            followers if method is client.get_followers else []
+        )
+    )
+    monkeypatch.setattr(follow_back, "fetch_paginated_data", fetch)
+    monkeypatch.setattr(follow_back.time, "sleep", mock.Mock())
+    expected = {f.did for f in followers}
+    summary = {}
+    assert follow_back.follow_back(client, False, 0, summary) == expected
+    assert fetch.call_count == 4
+    assert summary == {"follow_back_candidates": 2, "follow_back_added": 2, "failed": 0}
+    assert follow_back.follow_back(client, False, 0, summary) == expected
+    assert fetch.call_count == 6
+    assert summary == {"follow_back_candidates": 0, "follow_back_added": 0, "failed": 0}
+    assert client.app.bsky.graph.follow.create.call_count == 2
+    assert client.com.atproto.repo.get_record.call_count == 6
+    assert not state.load_state()["follow_tracking"]["pending_follows"]
+
+    # A previous receipt must not suppress a legitimate re-follow after deletion.
+    records.pop(next(iter(records)))
+    assert follow_back.follow_back(client, False, 0, summary) == expected
+    assert summary["follow_back_added"] == 1
+    assert client.app.bsky.graph.follow.create.call_count == 3
+
+
+@pytest.mark.parametrize("problem", ["timestamp", "subject", "timeout"])
+def test_unverifiable_follow_keeps_social_work_and_failure_signal(
+    social_file, monkeypatch, capsys, problem
+):
+    from thejokebot.commands import follows_and_likes as social
+
+    client = mock.Mock()
+    client.me.did = "did:plc:bot"
+    did = "did:plc:subject"
+    client.com.atproto.repo.get_record.side_effect = _api_error(400, "RecordNotFound")
+    create = client.app.bsky.graph.follow.create
+    create.return_value = SimpleNamespace(
+        uri=f"at://{client.me.did}/app.bsky.graph.follow/{follow_records._follow_rkey(did)}",
+        cid="cid",
+    )
+    follow_records.follow_account(client, None, did, "followback")
+    read = client.com.atproto.repo.get_record
+    read.side_effect = requests.Timeout() if problem == "timeout" else None
+    value = create.call_args.kwargs["record"].model_dump(
+        by_alias=True, exclude_none=True
+    )
+    if problem == "timestamp":
+        value["createdAt"] = "2020-01-01T00:00:00Z"
+    elif problem == "subject":
+        value["subject"] = "did:plc:other"
+    read.return_value = SimpleNamespace(
+        uri=create.return_value.uri, cid="cid", value=value
+    )
+    existing = "did:plc:existing"
+    monkeypatch.setattr(
+        follow_back,
+        "fetch_paginated_data",
+        mock.Mock(
+            side_effect=[[SimpleNamespace(did=did)], [SimpleNamespace(did=existing)]]
+        ),
+    )
+    monkeypatch.setattr(
+        social,
+        "get_runtime_controls",
+        lambda: {"dry_run": False, "action_delay_seconds": 0},
+    )
+    monkeypatch.setattr(social, "login_client", lambda: (client, "bot.test"))
+    monkeypatch.setattr(
+        blocks, "reconcile_configured_blocks", mock.Mock(return_value=0)
+    )
+    monkeypatch.setattr(
+        starter_pack_attribution,
+        "track_starter_pack_follows",
+        mock.Mock(return_value=0),
+    )
+    interactors = mock.Mock(return_value=0)
+    creators = mock.Mock()
+    monkeypatch.setattr(follow_interactors, "follow_interactors", interactors)
+    monkeypatch.setattr(follow_interactors, "follow_content_creators", creators)
+    reply = mock.Mock(return_value=1)
+    like = mock.Mock(return_value=1)
+    monkeypatch.setattr(joke_requests, "reply_to_joke_requests", reply)
+    monkeypatch.setattr(interaction_likes, "like_replies", like)
+
+    with pytest.raises(RuntimeError, match="1 failed action"):
+        social.main()
+    reply.assert_called_once()
+    like.assert_called_once()
+    for phase in (interactors, creators):
+        assert phase.call_args.kwargs["following_dids"] == {did, existing}
+    client.app.bsky.graph.follow.create.assert_called_once()
+    output = capsys.readouterr().out
+    assert "Social summary:" in output and "failed=1" in output
+    assert did not in output

@@ -27,10 +27,13 @@ def _follow_rkey(did: str) -> str:
     return "".join(encoded)
 
 
-def _build_intent(repo_did: str, did: str, source: str) -> dict:
+def _build_intent(
+    repo_did: str, did: str, source: str, *, created_at: datetime | None = None
+) -> dict:
+    created_at = created_at or datetime.now(timezone.utc)
     record = models.AppBskyGraphFollow.Record(
         subject=did,
-        created_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        created_at=created_at.isoformat().replace("+00:00", "Z"),
     ).model_dump(by_alias=True, exclude_none=True)
     rkey = _follow_rkey(did)
     return {
@@ -113,6 +116,27 @@ def _verify_existing_record(response, intent: dict) -> None:
     _verify_record_response(response, intent)
     if get_nested_value(response, "value") is None:
         raise ValueError("Existing follow record receipt has no value")
+
+
+def verify_follow_receipt(client, state: dict, did: str) -> bool:
+    """Check a saved receipt against the current record when the graph omits it."""
+    receipts = state.get("follow_tracking", {}).get("recent_follow_receipts", {})
+    timestamp = receipts.get(hashlib.sha256(did.encode()).hexdigest())
+    if timestamp is None:
+        return False
+
+    repo = client.me.did
+    intent = _build_intent(
+        repo,
+        did,
+        "followback",
+        created_at=datetime.fromtimestamp(timestamp, timezone.utc),
+    )
+    existing = _record_at_key(client, repo, intent)
+    if existing is None:
+        return False
+    _verify_existing_record(existing, intent)
+    return True
 
 
 def _checkpoint_follow(state: dict, did: str, intent: dict) -> None:
