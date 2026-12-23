@@ -48,21 +48,27 @@ explicit decisions with their date and rationale. Register maintenance does not
 authorise fixes, account changes or automatic issue creation. Any security or
 operational change outside an entry's scope needs its own assessment.
 
-## Latest review — 23 December 2026, 13:18 UTC
+## Latest review — 23 December 2026, 17:42 UTC
 
-The seven-day inventory returned 346 runs. All 20 sampled first attempts
+All 50 runs created after the 22 December social failure completed successfully,
+including ten social runs. The latest six scheduled jokes had distinct saved
+keys and matching public Bluesky post URIs and CIDs. Both social runs since
+the fix reported zero failures. The latest report run persisted its checkpoint
+and delivery receipts. No active writer or pending follow remained at `e78e8569`.
+
+The seven-day inventory returned 366 runs. All 20 sampled first attempts
 had readable logs. Coverage included posting, follows and likes, reports,
 dashboard, API usage, repost review, follow fellows, provider health, PR
 auto-merge, Ruff, runtime configuration, CodeQL, Python tests, Copilot cloud
 agent and Dependabot submodules. Dependabot Actions, npm and pip were omitted.
-The excerpt cap omitted 228 matches in tests and 73 in follow fellows.
+The excerpt cap omitted 240 matches in tests and 73 in follow fellows.
 Earlier attempts, older runs rerun in the window and workflows absent from
 the inventory were outside coverage.
 
-All sampled runs succeeded. Separate incident checks covered seven failed
-runs via metadata, targeted job logs, Sonar history, saved state and read-only
-Bluesky checks. LR-002 and LR-009 were reassessed. LR-010 to LR-013 record
-the new observations. Other entries were not reassessed.
+LR-001, LR-002 and LR-006 recurred without changed impact. LR-009 and LR-013
+showed no new delivery loss. LR-010 received production evidence. LR-012 and
+LR-013 explain historical reporting gaps. LR-014 and LR-015 record separate
+observations. Other entries were not reassessed.
 
 ## LR-001 — Duplicate joke candidates
 
@@ -78,7 +84,9 @@ extra caching or reduced retries merely because duplicates occurred.
 Evidence: [posting run 43675281234, attempt 1](https://github.com/chris-gillatt/thejokebot/actions/runs/43675281234)
 at `12563cb93e77fe30fd63949e80733ef7148ebcea` rejected ten duplicate candidates
 and published from another provider. A later sampled posting run also recovered
-through normal fall-through.
+through normal fall-through. On 23 December at 16:06 UTC,
+[run 51377046502/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51377046502)
+published via GroanDeck after rejecting five duplicate candidates.
 
 **Revisit only if:** publication fails after all permitted fallbacks, a duplicate
 is actually published, configured attempt/request limits are breached, or a
@@ -172,6 +180,11 @@ trust-model wording. CodeQL printed schemas describing deprecated options.
 These messages alone do not establish registry/TLS failure, invalid signatures,
 vulnerabilities or actual use of a deprecated option.
 
+On 21 December [Dependabot submodules](https://github.com/chris-gillatt/thejokebot/actions/runs/50747932783)
+again reported a certificate rehash warning. On 23 December the
+[Python checks](https://github.com/chris-gillatt/thejokebot/actions/runs/51352092420)
+included GPG trust wording. Both succeeded.
+
 **Revisit when:** message context changes, registry/dependency retrieval fails,
 signature verification fails, a certificate problem is demonstrated, or an
 actually used option acquires a removal deadline. Verify the precise source and
@@ -251,7 +264,7 @@ posting reservation.
 
 ## LR-010 — Follow-back verification stopped social processing
 
-**Status:** Reproduced and repaired locally, awaiting scheduled observation.
+**Status:** Fixed in `9cbdc700`. Scheduled processing verified on 23 December.
 **Owner:** `chris-gillatt`.
 
 On 22 December at 20:26 UTC, [social run 51160870495/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51160870495/job/158005494971#step:8)
@@ -271,8 +284,13 @@ non-empty CID. A missing record still permits a legitimate re-follow.
 Unverified accounts stay out of subsequent follow batches while replies and
 likes can proceed before the workflow reports failure.
 
-**Review trigger:** Check the next scheduled run for a complete social summary.
-Reassess on renewed non-convergence or record verification failure.
+The [14:26 UTC summary](https://github.com/chris-gillatt/thejokebot/actions/runs/51355432612/job/158661612576#step:8)
+at `2c4dc232` and [16:26 UTC summary](https://github.com/chris-gillatt/thejokebot/actions/runs/51380960820/job/158750294922#step:8)
+at `a0959472` both recorded zero failures. The latter added one follow-back.
+Its receipt at `76673ed5` matched the live record subject and time. Neither
+summary establishes that the stale-list fallback was needed.
+
+**Review trigger:** Reassess on renewed non-convergence or record verification failure.
 
 ## LR-011 — Quality gate failed on seasonal review input
 
@@ -299,6 +317,10 @@ and [CodeQL](https://github.com/chris-gillatt/thejokebot/actions/runs/5104168664
 each returned zero jobs on attempt 1. The timing suggests PR closure.
 No runner diagnostic established the cause.
 
+At 12:20 UTC on 23 December the [API usage report](https://github.com/chris-gillatt/thejokebot/actions/runs/51330612061/job/158576579043#step:5)
+reported unavailable telemetry for these four runs. No additional failures
+were identified.
+
 **Review trigger:** Inspect approval and scheduling status if a live PR or
 main shows the same pattern.
 
@@ -312,7 +334,34 @@ Commit `a1eb6bd8` added 15 minutes of tolerance for schedule drift.
 The 23 December 12:36 UTC dashboard showed 41 of 42 slots delivered over
 seven days with only this historical miss.
 
+The [23 December dashboard collector](https://github.com/chris-gillatt/thejokebot/actions/runs/51333742491/job/158587248715#step:5)
+reported no activity summary for this same skipped slot at 12:36 UTC.
+
 **Review trigger:** Check the rolling limit and spacing on another missed slot.
+
+## LR-014 — Unavailable duration for a skipped repost job
+
+**Status:** Reporting limitation. **Owner:** API usage maintainer.
+
+At 12:20 UTC on 23 December the [usage report 51330612061/1](https://github.com/chris-gillatt/thejokebot/actions/runs/51330612061/job/158576579043#step:5)
+at `46187c5a` reported “job usage unavailable” for one
+[skipped job](https://github.com/chris-gillatt/thejokebot/actions/runs/51041408538/job/157590240799).
+GitHub reported completion one second before the start. The reporter correctly
+left the duration unknown. The cause of the inconsistent timestamps is unclear.
+
+**Review trigger:** Reassess if repeated or observed on an executed job.
+
+## LR-015 — Copilot cloud agent firewall warning
+
+**Status:** Unresolved access observation. **Owner:** repository maintainer.
+
+At 11:09 UTC on 22 December the [cloud agent processing step](https://github.com/chris-gillatt/thejokebot/actions/runs/51041687043/job/157591179791#step:17)
+at `d5fe9f3c` reported “blocked by firewall rules” once in the sampled run.
+The job succeeded. The excerpts do not establish which capability was affected.
+LR-003 concerns a different Copilot review workflow.
+
+**Review trigger:** Check the affected destination and task impact if a cloud
+agent requires external access and cannot complete its task.
 
 ## Related records
 
