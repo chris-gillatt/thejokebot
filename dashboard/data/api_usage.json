@@ -1,37 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T00:36:59.405220+00:00",
+  "generated_at": "2027-01-01T06:24:44.922086+00:00",
   "warning_percent": 80,
   "inventory_complete": true,
   "periods": {
     "1": {
-      "workflow_runs": 34,
-      "attempts": 33,
+      "workflow_runs": 35,
+      "attempts": 34,
       "attempts_with_job_time": 33,
-      "observed_job_minutes": 32.03,
-      "attempts_with_telemetry": 32,
-      "bluesky_requests": 3491,
-      "github_requests": 139,
+      "observed_job_minutes": 31.77,
+      "attempts_with_telemetry": 33,
+      "bluesky_requests": 3504,
+      "github_requests": 131,
       "http_429": 0
     },
     "7": {
       "workflow_runs": 254,
       "attempts": 253,
-      "attempts_with_job_time": 253,
-      "observed_job_minutes": 271.12,
+      "attempts_with_job_time": 252,
+      "observed_job_minutes": 269.4,
       "attempts_with_telemetry": 235,
-      "bluesky_requests": 31588,
+      "bluesky_requests": 31526,
       "github_requests": 1152,
       "http_429": 0
     },
     "30": {
-      "workflow_runs": 641,
+      "workflow_runs": 644,
       "attempts": 1333,
-      "attempts_with_job_time": 1329,
-      "observed_job_minutes": 1296.48,
+      "attempts_with_job_time": 1328,
+      "observed_job_minutes": 1294.7,
       "attempts_with_telemetry": 1034,
-      "bluesky_requests": 139539,
-      "github_requests": 5886,
+      "bluesky_requests": 138944,
+      "github_requests": 5873,
       "http_429": 0
     }
   },
@@ -85,27 +85,27 @@
   "documents": {
     "bluesky": {
       "id": "bluesky",
-      "checked_at": "2026-12-31T06:23:39.280723+00:00",
+      "checked_at": "2027-01-01T06:24:44.922086+00:00",
       "status": "unchanged",
       "sha256": "ae622112560789c2a848fd6fd5660ebcdf42bbdff78559fafbe2a41e4dd615b7"
     },
     "github_api": {
       "id": "github_api",
-      "checked_at": "2026-12-31T06:23:39.280723+00:00",
+      "checked_at": "2027-01-01T06:24:44.922086+00:00",
       "status": "changed",
-      "sha256": "ac2a33c40abd637bf1a7629447e7698e2689f92bc2fd4fd1d499175db0ddfaf2"
+      "sha256": "ee21cb81af20644f6501516e4d00c9d135720255467f02b67e4f5e4b4d26c02b"
     },
     "github_actions": {
       "id": "github_actions",
-      "checked_at": "2026-12-31T06:23:39.280723+00:00",
+      "checked_at": "2027-01-01T06:24:44.922086+00:00",
       "status": "changed",
-      "sha256": "f2a6120e9127b6797fb0e157a9034ba1f2eaac4c9c217f81836f598e2cb60ed1"
+      "sha256": "e87ead147845a91d7e2c9f6452359c9db1af7ad9b3fad2148ba1426d4dae0377"
     },
     "github_billing": {
       "id": "github_billing",
-      "checked_at": "2026-12-31T06:23:39.280723+00:00",
+      "checked_at": "2027-01-01T06:24:44.922086+00:00",
       "status": "changed",
-      "sha256": "9152e4fbe238c21d04d0adf523ffdd2d8d139668accd296b2b35ff0a56083c51"
+      "sha256": "cfa4eb0e3c66dbf63a7c277c9cbef1e1999fb4e166f08a64c18c1a13d39388e1"
     }
   },
   "warnings": [
@@ -115,16 +115,16 @@
   ],
   "github_quota": {
     "limit": 5000,
-    "remaining": 4980,
-    "reset_at": "2027-01-01T01:15:05+00:00",
-    "observed_at": "2027-01-01T00:37:15.842571+00:00",
+    "remaining": 4971,
+    "reset_at": "2027-01-01T07:24:23+00:00",
+    "observed_at": "2027-01-01T06:25:03.875453+00:00",
     "resource": "core",
     "expired": false,
     "warning": false
   },
   "coverage": {
     "cached_attempts": 1333,
-    "inventory_runs": 641,
+    "inventory_runs": 644,
     "telemetry_observed": 1034
   },
   "scope": "Observed shared Python-client HTTP attempts only; gh CLI, third-party Actions, other clients and shared-IP activity are not counted. Server quota headers include usage outside these observations. UTC minute-bucket window estimates include an extra minute to avoid understating rolling peaks. Write points are conservative attempted-operation estimates. Public AppView has no published numeric quota. Job time excludes queue time and is not billed usage; public standard-runner compute is free, but larger runners and storage may be charged."
