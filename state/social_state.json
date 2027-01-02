@@ -1228,7 +1228,7 @@
       "b64:YXQ6Ly9kaWQ6cGxjOnYzb3A2azJ1ZHc0a2dqNDZyYXo2N3k0aC9hcHAuYnNreS5mZWVkLnJlcG9zdC8zbjYzN3BmaHZmYjJy",
       "b64:YXQ6Ly9kaWQ6cGxjOjZjZHRkZWM0anJlbHljbzNlZ3RoZ3liZy9hcHAuYnNreS5mZWVkLnJlcG9zdC8zbjYzdGw3a2k1NDJt"
     ],
-    "last_checked_at": 1798863919
+    "last_checked_at": 1798871489
   },
   "joke_requests": {
     "replied_uris": [
@@ -1237,7 +1237,7 @@
       "b64:YXQ6Ly9kaWQ6cGxjOmVhNGN5dnp4cXZ1Ym5rcG82ZzJra3Y2aS9hcHAuYnNreS5mZWVkLnBvc3QvM24zZHA3ZXk2NXMyZQ==",
       "b64:YXQ6Ly9kaWQ6cGxjOjQyaWNxZnZ2M3hlanZncWtuNXc3eHJmby9hcHAuYnNreS5mZWVkLnBvc3QvM241YXZmamNhNWMydQ=="
     ],
-    "last_checked_at": 1798863918.8206644,
+    "last_checked_at": 1798871488.7838364,
     "boundary_notification_uris": []
   },
   "starter_pack_acknowledgements": {
@@ -52699,11 +52699,6 @@
   "follow_grace": {
     "entries": [
       {
-        "did": "b64:ZGlkOndlYjp0bTA3NjFhLmJza3Uuc29jaWFs",
-        "followed_at": 1791062556,
-        "source": "interaction"
-      },
-      {
         "did": "b64:ZGlkOnBsYzo3NXAya2M0aTJod3phajYzcXF1enVreGw=",
         "followed_at": 1791136074,
         "source": "interaction"
@@ -74382,6 +74377,11 @@
         "did": "b64:ZGlkOnBsYzp6d2NyemYzeHdwNGo1eGFsdnJmZWdkYjQ=",
         "followed_at": 1798809341,
         "source": "manual_reconciled"
+      },
+      {
+        "did": "b64:ZGlkOnBsYzpiM2JncnhjYmR4ZDR3bXg2dmNsNGl4emg=",
+        "followed_at": 1798871488,
+        "source": "interaction"
       }
     ]
   },
@@ -83946,10 +83946,10 @@
     ],
     "starter_pack_attribution": {
       "coverage_started_at": "2026-08-01T14:31:28.650280Z",
-      "last_checked_at": "2027-01-02T04:25:18.369682Z",
-      "high_water_indexed_at": "2027-01-02T02:56:18.641Z",
+      "last_checked_at": "2027-01-02T06:31:28.385910Z",
+      "high_water_indexed_at": "2027-01-02T05:42:28.409Z",
       "boundary_notification_hashes": [
-        "59e17f4c3abb33f5c207593806e8a9510fc8840bf88cd4778cdc16870a37e05b"
+        "d45181e54bac976ab3032d007505a68a2f53d8041aa293abfc79616dd17c4f14"
       ],
       "packs": {
         "b64:YXQ6Ly9kaWQ6cGxjOmx6aTU2a2xrYWVod3pxdXQ3MmIyaHhzNi9hcHAuYnNreS5ncmFwaC5zdGFydGVycGFjay8zbXdhdG5pN3ozZjJr": {
@@ -131149,6 +131149,15 @@
             "30": null,
             "90": null
           }
+        },
+        "e010de9020612bc577b0cb1d1ea62a9b419aa7e455cafd1c5561c8b7c075da96": {
+          "source": "interaction",
+          "acquired_at": 1798871488,
+          "cohort_month": "2027-01",
+          "checkpoints": {
+            "30": null,
+            "90": null
+          }
         }
       },
       "cohorts": {
@@ -131329,23 +131338,24 @@
                 "still_following": 0
               }
             }
+          },
+          "interaction": {
+            "acquired": 1,
+            "checkpoints": {
+              "30": {
+                "observed": 0,
+                "still_following": 0
+              },
+              "90": {
+                "observed": 0,
+                "still_following": 0
+              }
+            }
           }
         }
       }
     },
-    "pending_follows": {
-      "b64:ZGlkOnBsYzpiM2JncnhjYmR4ZDR3bXg2dmNsNGl4emg=": {
-        "rkey": "a26aym2ka4ey7",
-        "uri": "b64:YXQ6Ly9kaWQ6cGxjOmtsZHQ2eHRhaml5aDNvMjZtcXZtcmc2NS9hcHAuYnNreS5ncmFwaC5mb2xsb3cvYTI2YXltMmthNGV5Nw==",
-        "record": {
-          "createdAt": "2027-01-02T06:31:25.164859Z",
-          "subject": "b64:ZGlkOnBsYzpiM2JncnhjYmR4ZDR3bXg2dmNsNGl4emg=",
-          "$type": "app.bsky.graph.follow"
-        },
-        "source": "interaction",
-        "reserved": true
-      }
-    },
+    "pending_follows": {},
     "content_creator_dids": [
       "b64:ZGlkOnBsYzoyMjd0dnE3eWo0Z3F5d25lZGw1ZXBhczI=",
       "b64:ZGlkOnBsYzoyMmdpNm10cnFlMndvN2pvejd5eW03dHA=",
@@ -132652,11 +132662,12 @@
           "followed_back": 1
         },
         "2027-01-02": {
-          "followed_first": 1,
-          "followed_back": 1
+          "followed_first": 3,
+          "followed_back": 1,
+          "unknown": 1
         }
       },
-      "last_checked_at": "2027-01-02T04:25:18.369682Z"
+      "last_checked_at": "2027-01-02T06:31:28.385910Z"
     },
     "recent_follow_receipts": {
       "7aaa49a1ca7b5ded947b0d7c94848b8ada124e6140fb012733193bd281c370fb": 1796473679.16182,
@@ -133935,7 +133946,8 @@
       "f1f056d44d1e4cb2d514fb87ba1d9476ede8ab8712e13c4c7650bb6bb78d1090": 1798856819.495269,
       "fed64aa2515a52ded8d3b18bc8e97b15c77237aafa79d1e2c7f92b7d077cc51b": 1798871451.747741,
       "233e27cae7df7dd1ce6aa2faf060a6a53ca9f5a2a2f15e8c86611036be2c8684": 1798871451.750126,
-      "65a0fe85ce0df730031582f812278786e9b7e7a5071773200e14a0da95f829d2": 1798871451.75015
+      "65a0fe85ce0df730031582f812278786e9b7e7a5071773200e14a0da95f829d2": 1798871451.75015,
+      "e010de9020612bc577b0cb1d1ea62a9b419aa7e455cafd1c5561c8b7c075da96": 1798871485.164859
     }
   },
   "follow_fellows": {
